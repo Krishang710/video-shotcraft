@@ -1,5 +1,5 @@
 """Props and effects: product bottle, bacteria, droplets, cloth + gloved hand,
-countdown HUD and the KeepKlear logo lock-up.
+countdown HUD and the Keep Klear logo lock-up.
 """
 import math
 import os
@@ -30,7 +30,7 @@ def _append(dst, src, mat_index):
 
 # ====================================================================== product
 def bottle(sc, name="KK_Bottle", loc=(0, 0, 0), scale=1.0, col=None, outline=0.0025):
-    """KeepKlear trigger-spray bottle (~27 cm). Returns its root empty.
+    """Keep Klear trigger-spray bottle (~27 cm). Returns its root empty.
 
     Body is lathed; the label is a UV-wrapped band using assets/brand/label.png.
     Replace label.png with the real artwork and everything updates.
@@ -328,7 +328,7 @@ def countdown_hud(sc, cam, f_in, f_start, f_end, f_out, dist=1.0, pos=(0.22, 0.0
 # ====================================================================== logo lock-up
 def logo_lockup(sc, name="LOGO", loc=(0, 0, 0), rot=(math.radians(90), 0, 0), height=0.12, col=None,
                 with_poly=True):
-    """KeepKlear mark + 'Keep' (bold navy) 'Klear' (light sky) + 'by Polyamyna'.
+    """Keep Klear mark + 'Keep' (bold navy) 'Klear' (light sky) + 'by Polyamyna'.
 
     Wordmark is live 3D text in Raleway (matches the supplied logo and is
     razor sharp at any size); mark and Polyamyna logo are the supplied PNGs.
@@ -353,10 +353,10 @@ def logo_lockup(sc, name="LOGO", loc=(0, 0, 0), rot=(math.radians(90), 0, 0), he
     wk = parts["keep"].dimensions.x
     wl = parts["klear"].dimensions.x
     gap = h * 0.35
-    x = -(wm + gap + wk + wl) / 2
+    x = -(wm + gap + wk + h * 0.22 + wl) / 2
     parts["mark"].location.x = x + wm / 2
     parts["keep"].location.x = x + wm + gap
-    parts["klear"].location.x = x + wm + gap + wk + h * 0.02
+    parts["klear"].location.x = x + wm + gap + wk + h * 0.22   # word space: "Keep Klear"
     if with_poly:
         parts["by"] = text(sc, name + "_by", "by", h * 0.36, (0, -h * 0.98, 0), (0, 0, 0), m_by, bold=False,
                            align="LEFT", parent=root, col=col)

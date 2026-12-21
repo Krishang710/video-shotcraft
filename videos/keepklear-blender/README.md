@@ -1,4 +1,4 @@
-# KeepKlear by Polyamyna: 30 s anime-style Blender spot
+# Keep Klear by Polyamyna: 30 s anime-style Blender spot
 
 Procedural Blender 5.x project for a 30-second, 1920x1080, 30 fps cel-shaded product ad.
 Every shot, the character, the sets, the product, the motion graphics and the audio spotting

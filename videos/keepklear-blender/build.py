@@ -1,4 +1,4 @@
-"""Build the whole KeepKlear spot into one .blend.
+"""Build the whole Keep Klear spot into one .blend.
 
     blender -b -P build.py                 # all 8 shots + EDIT scene
     blender -b -P build.py -- s05_application   # rebuild only some shots

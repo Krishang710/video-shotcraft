@@ -1,4 +1,4 @@
-"""Global settings for the KeepKlear 30-second spot.
+"""Global settings for the Keep Klear 30-second spot.
 
 Everything that must stay identical across shots lives here: timing, render
 format, brand palette, Jake's look. Change a value here and every shot follows.

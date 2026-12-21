@@ -17,6 +17,16 @@ STILLS = os.path.join(C.RENDERS, "stills")
 font = ImageFont.truetype(C.FONT_BOLD, 22)
 small = ImageFont.truetype(C.FONT_LIGHT, 18)
 offsets = C.shot_offsets()
+BEATS = {
+    "S01_Hospital": "Jake walks the corridor and rests his hand on the rail. Push-in, then match cut.",
+    "S02_Contamination": "Macro: bacteria pop up and jump onto his fingers. Camera dives into a germ.",
+    "S03_SickInBed": "Night, Jake sick in bed (fever, thermometer, towel). Push into the lamp light.",
+    "S04_Reveal": "\"What if we could prevent this?\" Words blast away, bottle spins up, logo. Whip pan.",
+    "S05_Application": "Bottle mists the cloth, glove wipes the rail, coat follows. Timer 5:00 to READY.",
+    "S06_Sneeze": "Visitor sneezes; droplets land on the treated rail and the coat ripples blue.",
+    "S07_Science2D": "2D cross-section: droplet lands, coat activates, bacteria burst. Iris to white.",
+    "S08_Finale": "Pull back from the label to the hero shot. Keep Klear by Polyamyna end card.",
+}
 
 rows = []
 for name, _mod, length in C.SHOTS:
@@ -37,6 +47,7 @@ for r, (name, length, files) in enumerate(rows):
     y = pad + r * (th + head + pad)
     g0 = offsets[name]
     d.text((pad, y + 4), f"{name.replace('_', '  ')}", font=font, fill=(29, 35, 87))
+    d.text((pad + 330, y + 7), BEATS.get(name, ""), font=small, fill=(60, 70, 90))
     t0, t1 = (g0 - 1) / C.FPS, (g0 - 1 + length) / C.FPS
     d.text((pad + cols * (tw + pad), y + head + 8), f"{t0:.1f}-{t1:.1f} s\n{length} frames", font=small,
            fill=(97, 118, 127))

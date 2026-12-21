@@ -68,9 +68,9 @@ def build():
                       size=rnd.uniform(0.03, 0.07), color=rnd.choice(("#FFFFFF", P["kk_sky"])), life=12)
 
     # ---- camera: start on the white label, pull back, slow push
-    label = Vector((BX, -0.2, 0.74))       # plain white body above the label text
+    label = Vector((BX, -0.22, 0.68))       # the Keep Klear mark on the label
     cam, aim = U.camera(sc, "CAM_S08", lens=40, loc=(0, 0, 0), target=label, dof_fstop=8)
-    U.key(cam, "location", 1, label + Vector((0.0, -0.16, 0.0)), "EXPO", "EASE_OUT")
+    U.key(cam, "location", 1, label + Vector((0.03, -0.3, 0.0)), "EXPO", "EASE_OUT")
     U.key(aim, "location", 1, label, "EXPO", "EASE_OUT")
     U.key(cam, "location", 16, (0.15, -3.3, 1.0))
     U.key(aim, "location", 16, (0.15, 0, 0.82))

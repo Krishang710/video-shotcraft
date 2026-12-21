@@ -1,4 +1,4 @@
-# KeepKlear by Polyamyna: 30-second animated spot, production plan
+# Keep Klear by Polyamyna: 30-second animated spot, production plan
 
 **Format:** 1920x1080, 16:9, 30 fps, exactly 900 frames (30.0 s). Stereo AAC audio, H.264 MP4.
 **Look:** 3D anime-style cel shading with clean ink outlines, modern sets, cinematic camera work.
@@ -9,10 +9,9 @@ preview and polish one shot without touching the others. Everything shared (Jake
 hospital, the bottle, the toon shader, the palette, the timing) comes from one place in `kk/`,
 which keeps the spot consistent from start to finish.
 
-> **Brand spelling.** The supplied logo files read **KeepKlear** (Keep in bold navy, Klear in light sky
-> blue) and **POLYAMYNA**. The brief spells them "Keep Clear" and "Polymina/Polyamyna", so the
-> scripts follow the logos. If the logos are out of date, change the text in `kk/props.py`
-> (`logo_lockup`) and `tools/make_label.py`.
+> **Brand spelling.** The product is **Keep Klear** (two words) by **Polyamyna**. All on-screen copy uses
+> that spelling. The logo artwork (mark, Keep in bold navy, Klear in light sky blue, and the Polyamyna logo)
+> comes from the files supplied in the project.
 
 ---
 
@@ -23,7 +22,7 @@ which keeps the spot consistent from start to finish.
 | 1 | Hospital | 0.0–4.0 s | 1–120 | Jake walks a bright corridor, rests his hand on the steel rail | Opens on the corridor → **match cut** on the hand contact |
 | 2 | Contamination | 4.0–7.5 s | 121–225 | Macro world: bacteria pop up around his giant fingers, leap onto his skin as he lifts his hand | Match cut in → **push into a germ** until its dark body fills the frame |
 | 3 | Sick in bed | 7.5–11.0 s | 226–330 | Night, Jake in bed: fever blush, thermometer, cold towel, sweat drop, a cough | Opens dark (dark match) → **push into the lamp light**, frame blooms white |
-| 4 | Question + reveal | 11.0–15.5 s | 331–465 | "What if we could **prevent** this?", words blast away, bottle spins up out of a ring of light, "Introducing KeepKlear" | Opens on white → **whip pan** right |
+| 4 | Question + reveal | 11.0–15.5 s | 331–465 | "What if we could **prevent** this?", words blast away, bottle spins up out of a ring of light, "Introducing Keep Klear" | Opens on white → **whip pan** right |
 | 5 | Application | 15.5–20.0 s | 466–600 | Bottle mists a microfibre cloth, a gloved hand wipes the rail, a glossy coat follows; 5:00 → 0:00 timer, READY | Whips in from the left → **graphic match** on the rail |
 | 6 | Protection | 20.0–23.0 s | 601–690 | A visitor sneezes; slow-mo droplets land on the treated rail; each impact makes the coat ripple sky blue | Same rail → **zoom-through** into the surface |
 | 7 | Science | 23.0–27.0 s | 691–810 | 2D cross-section: coat + nano-structure, droplet lands, bacteria settle, coat activates, bacteria burst | Continues the zoom → **iris to white** |
@@ -115,7 +114,7 @@ light/shade line falls, which is what keeps cel shading graphic.
 **Palette** (`kk/config.py`): brand navy `#1D2357`, brand blue `#323C95`, sky `#72C6EB`,
 Polyamyna grey `#61767F`. Germs are the only saturated "villain" colours (green `#8BD448`,
 purple `#9B5DE5`, pink `#F15BB5`), so the eye reads them instantly as the threat. Sky blue
-always means KeepKlear (coat, rings, sparkles, UI).
+always means Keep Klear (coat, rings, sparkles, UI).
 
 **Motion language:** pop-ins use Back easing (overshoot), camera moves use Expo or Sine
 ease-in-out, and nothing moves linearly except baked cycles. Motion blur is on (180° shutter).
@@ -222,7 +221,7 @@ likeness. It is a watermarked stock preview, which is fine as mood reference onl
 * **Bottle** (`props.bottle`): lathed body, wrap-around label texture, navy trigger head with sky
   trigger. The label is generated from the brand assets by `tools/make_label.py`. Drop the real
   packaging artwork in as `assets/brand/label.png` (2:1, wraps 360°) and every shot updates.
-* **Type:** "INTRODUCING" (wide tracking, light weight) + KeepKlear lock-up pop in above the
+* **Type:** "INTRODUCING" (wide tracking, light weight) + Keep Klear lock-up pop in above the
   bottle (f92–106).
 * **Camera:** slow push on the type, re-frames to the product, slow orbit, then an Expo whip pan
   right (f126–135) with motion blur.
@@ -259,8 +258,8 @@ likeness. It is a watermarked stock preview, which is fine as mood reference onl
 * **Style switch:** flat, unlit shapes and an orthographic camera, so it is clean 2D motion
   graphics, built in the same Blender file so it cuts seamlessly. The ortho zoom 7 → 4.2
   continues shot 6's push.
-* **Layout:** steel substrate with brushed lines, the KeepKlear coat band, a row of nano-spikes
-  (keyable glow), labels with leader lines ("KeepKlear coat", "Handrail surface") and a
+* **Layout:** steel substrate with brushed lines, the Keep Klear coat band, a row of nano-spikes
+  (keyable glow), labels with leader lines ("Keep Klear coat", "Handrail surface") and a
   "MAGNIFICATION ×10,000" readout.
 * **Action:** droplet with 6 flat cartoon bacteria falls and splats (f8–30). The bacteria settle
   onto the spikes (Back easing), the coat activates (spike glow 1 → 3.5, rings, f34–46), each
@@ -273,7 +272,7 @@ likeness. It is a watermarked stock preview, which is fine as mood reference onl
   third, lock-up on the right.
 * **Camera:** opens tight on the white label (matching the white iris), pulls back to the hero
   framing in 16 frames (Expo), then a slow push. A light sweep and glints play across the bottle.
-* **Lock-up** (`props.logo_lockup`): KeepKlear mark (supplied PNG) flips in, then "Keep" (Raleway
+* **Lock-up** (`props.logo_lockup`): Keep Klear mark (supplied PNG) flips in, then "Keep" (Raleway
   Bold, navy) and "Klear" (Raleway Light, sky), measured and centred automatically. "by" and the
   supplied Polyamyna logo follow, then a sky underline and the tagline. Hold the full end card
   for at least 1 s (f60–90).
@@ -283,9 +282,9 @@ likeness. It is a watermarked stock preview, which is fine as mood reference onl
 ## 6. Text and logo rules
 
 * Wordmark text is live Raleway (SIL Open Font License, included), which matches the supplied
-  KeepKlear logo and stays sharp at any size. The mark and the Polyamyna logo come from the
-  supplied PNGs (white keyed out of the KeepKlear JPEG).
-* The supplied KeepKlear JPEG is cropped on the right edge (the "r" is cut off), so it is not
+  Keep Klear logo and stays sharp at any size. The mark and the Polyamyna logo come from the
+  supplied PNGs (white keyed out of the Keep Klear JPEG).
+* The supplied Keep Klear JPEG is cropped on the right edge (the "r" is cut off), so it is not
   used directly. Ask the client for a vector (SVG/AI/EPS) logo; it can replace the mark PNG.
 * Keep the logo on light backgrounds (navy and sky both disappear on dark navy).
 * `config.TAGLINE` is a placeholder ("Keep it clear."). Set the approved line, or "" to remove it.

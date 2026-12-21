@@ -1,1 +1,1 @@
-"""KeepKlear Blender toolkit."""
+"""Keep Klear Blender toolkit."""

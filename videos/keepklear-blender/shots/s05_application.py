@@ -1,5 +1,5 @@
 """Shot 5 (15.5-20.0 s, 135 f): back in the same hospital corridor. A cleaner
-mists KeepKlear onto a microfibre cloth and wipes the handrail; a glossy
+mists Keep Klear onto a microfibre cloth and wipes the handrail; a glossy
 sky-blue coat follows the cloth. Then a 5-minute drying countdown.
 
   f1-8     whip-in from the left (continues shot 4's whip pan)

@@ -1,6 +1,6 @@
 """Shot 6 (20.0-23.0 s, 90 f): a visitor next to the treated rail sneezes.
 Slow-motion droplets arc through the air and land on the rail; each impact
-lights the invisible KeepKlear coat with a sky-blue ripple.
+lights the invisible Keep Klear coat with a sky-blue ripple.
 
   f1-20   idle, nose twitch      f20-38 inhale (head back)
   f40     SNEEZE (snap forward, droplets burst, small camera kick)
@@ -17,7 +17,7 @@ from mathutils import Vector
 from kk import config as C, util as U, sets, jake, toon, props
 
 NAME, LENGTH = "S06_Sneeze", 90
-STILLS = [30, 41, 60, 88]
+STILLS = [16, 34, 41, 62, 88]
 
 VX = 6.0          # visitor x
 VY = 0.62         # visitor y (faces the rail, +Y)
@@ -36,7 +36,7 @@ def build():
     U.key(glow, "default_value", 1, 0.06)
 
     # ---- the visitor (same character system, different look) faces the rail
-    V = jake.build(sc, "Visitor", look=C.VISITOR, loc=(VX, VY, 0), rot_z_deg=135)   # 3/4 to camera, toward the rail
+    V = jake.build(sc, "Visitor", look=C.VISITOR, loc=(VX, VY, 0), rot_z_deg=110)   # 3/4 to camera, sneezing toward the rail
     jake.stand(V, 1)
     V.expression(1, "neutral")
     V.expression(16, "neutral")
@@ -46,9 +46,9 @@ def build():
     V.expression(56, "sneeze")
     V.expression(70, "surprise")
     for b, frames in {
-        "head":  ((1, (0, 0, 0)), (20, (0, 0, 0)), (36, (-24, 0, 0)), (40, (30, 0, 0)), (52, (24, 0, 0)), (75, (5, 0, 0))),
-        "chest": ((1, (0, 0, 0)), (20, (0, 0, 0)), (36, (-10, 0, 0)), (40, (16, 0, 0)), (52, (12, 0, 0)), (75, (2, 0, 0))),
-        "neck":  ((20, (0, 0, 0)), (36, (-8, 0, 0)), (40, (10, 0, 0)), (75, (0, 0, 0))),
+        "head":  ((1, (0, 0, 0)), (20, (0, 0, 0)), (36, (-14, 0, 0)), (40, (30, 0, 0)), (52, (24, 0, 0)), (75, (5, 0, 0))),
+        "chest": ((1, (0, 0, 0)), (20, (0, 0, 0)), (36, (-6, 0, 0)), (40, (16, 0, 0)), (52, (12, 0, 0)), (75, (2, 0, 0))),
+        "neck":  ((20, (0, 0, 0)), (36, (-4, 0, 0)), (40, (10, 0, 0)), (75, (0, 0, 0))),
     }.items():
         for f, r in frames:
             V.rot(b, f, r, "EXPO" if f == 40 else "BEZIER", "EASE_OUT")
@@ -61,7 +61,9 @@ def build():
     V.hips(41, (0, -0.03, -0.02), (0, 0, 0), "EXPO")
 
     # ---- droplets: burst from the mouth at f40, ballistic, slow-motion
-    mouth = U.world_matrix(sc, V.parts["mouth"], 40).translation + Vector((0.02, 0.02, -0.01))
+    mo = V.parts["mouth"]   # part origins sit at the character root, so use the mesh centre
+    centre = sum((v.co for v in mo.data.vertices), Vector()) / len(mo.data.vertices)
+    mouth = U.world_matrix(sc, mo, 40) @ centre + Vector((0.02, 0.02, -0.01))
     top = sets.RAIL_Z + sets.RAIL_R
     for i in range(46):
         r = rnd.uniform(0.006, 0.016)

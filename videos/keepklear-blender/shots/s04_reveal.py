@@ -3,8 +3,8 @@ product reveal.
 
   f1-48   kinetic type pops in word by word on a bright white set
   f50-62  words blast outward past the camera, a sky-blue shockwave ring
-  f58-88  the KeepKlear bottle spins up out of a light ring on the pedestal
-  f88-135 slow hero orbit, light sweep, "Introducing" + KeepKlear lock-up
+  f58-88  the Keep Klear bottle spins up out of a light ring on the pedestal
+  f88-135 slow hero orbit, light sweep, "Introducing" + Keep Klear lock-up
   f126+   WHIP PAN right (motion blur) -> shot 5 whips in from the left
 """
 import math
@@ -90,7 +90,7 @@ def build():
                       70 + rnd.randint(0, 50), size=rnd.uniform(0.04, 0.09), color=rnd.choice(("#FFFFFF", P["kk_sky"])),
                       life=12)
 
-    # ---- "Introducing" + KeepKlear lock-up above the bottle
+    # ---- "Introducing" + Keep Klear lock-up above the bottle
     intro = U.text(sc, "T_intro", "INTRODUCING", 0.075, (0, -0.6, 1.62), material=toon.flat("T_grey", P["poly_grey"]),
                    bold=False, spacing=1.6)
     U.show(intro, 92)

@@ -31,9 +31,10 @@ img.alpha_composite(mark, (cx - mark.width // 2, 140))
 
 tw_keep = d.textlength("Keep", font=bold)
 tw_klear = d.textlength("Klear", font=light)
-x0 = cx - (tw_keep + tw_klear) / 2
+sp = d.textlength(" ", font=bold)
+x0 = cx - (tw_keep + sp + tw_klear) / 2
 d.text((x0, 470), "Keep", font=bold, fill=BLUE)
-d.text((x0 + tw_keep, 470), "Klear", font=light, fill=SKY)
+d.text((x0 + tw_keep + sp, 470), "Klear", font=light, fill=SKY)
 sub = "SURFACE COATING"
 d.text((cx - d.textlength(sub, font=small) / 2, 680), sub, font=small, fill=NAVY)
 line = "Wipe on  \u00b7  Dry 5 min  \u00b7  Stay protected"

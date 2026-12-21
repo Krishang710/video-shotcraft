@@ -129,7 +129,7 @@ def hospital(sc, coated=False, lights=True, detail=True):
 
 
 def coating(sc, x_start, x_end, name="COATING", col=None):
-    """Thin glossy shell around the rail = the KeepKlear coat.
+    """Thin glossy shell around the rail = the Keep Klear coat.
 
     Origin sits at x_start so animating scale.x 0->1 'paints' it along the rail.
     Its 'glow' is a keyable emission value: mat.node_tree.nodes['GLOW'].

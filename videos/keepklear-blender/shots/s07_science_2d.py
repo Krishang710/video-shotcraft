@@ -1,5 +1,5 @@
 """Shot 7 (23.0-27.0 s, 120 f): clean 2D scientific motion graphics.
-Cross-section of the treated rail: steel, the KeepKlear coat and its
+Cross-section of the treated rail: steel, the Keep Klear coat and its
 nano-structure. A sneeze droplet carrying bacteria lands; the bacteria
 settle on the coat, it activates, and they break apart.
 
@@ -97,7 +97,7 @@ def build():
     # labels with leader lines
     m_lab = toon.flat("2D_label", P["kk_navy"])
     m_lab2 = toon.flat("2D_label_grey", P["poly_grey"])
-    for name, txt, z, mat, f in (("lab_coat", "KeepKlear coat", -0.53, m_lab, 10),
+    for name, txt, z, mat, f in (("lab_coat", "Keep Klear coat", -0.53, m_lab, 10),
                                  ("lab_steel", "Handrail surface", -0.95, m_lab2, 14)):
         t = U.text(sc, name, txt, 0.1, (1.02, -0.05, z), material=mat, align="LEFT", bold=True)
         ln = rect(sc, name + "_line", 0.3, 0.008, P["kk_navy"], (0.84, -0.05, z))

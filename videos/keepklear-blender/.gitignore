@@ -1,0 +1,5 @@
+renders/frames/
+renders/stills/
+*.blend
+*.blend1
+__pycache__/

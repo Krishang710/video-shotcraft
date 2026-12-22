@@ -20,7 +20,8 @@ SR, FPS, FRAMES = 48000, 30, 900
 CUES = [
     # S01 hospital: he walks in, camera rushes to the hand
     (10, "airy woosh", -17, {}),
-    *[(f, "kk:step", -21 + (i % 2), dict(at="start", pan=0.1 if i % 2 else -0.1)) for i, f in enumerate((13, 27, 41, 56, 72, 88))],
+    *[(f, "sound effects footsteps", g, dict(clip=(t - 0.06, t + 0.50), fade=0.15)) for f, t, g in (      # heel strikes
+        (3, 0.55, -13), (19, 1.17, -11), (36, 1.79, -10), (54, 2.41, -9), (71, 3.02, -10))],
     (97, "unique woosh", -10, {}),
     (99, "metallic hit", -13, {}),
     # S02 macro
@@ -34,7 +35,7 @@ CUES = [
     (227, "suspense thud", -11, {}),
     (232, "clock ticking", -19, dict(at="start", length=2.6, fade=0.4)),
     *[(f, "kk:heartbeat", -13, dict(at="start")) for f in (240, 268)],
-    (282, "kk:cough", -11, dict(at="start")),
+    (281, "coughing sound effect slightly bass boosted", -7, dict(at="start", clip=(0.07, 0.90), fade=0.10)),   # double cough
     (329, "mind riser", -5, dict(max_lead=1.5)),
     (331, "flash", -10, {}),
     # S04 question and reveal
@@ -85,35 +86,6 @@ def decode(path):
     return np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
 
 
-def step_sound(rng=np.random.default_rng(4)):
-    """Soft shoe on a polished floor."""
-    n = int(0.16 * SR)
-    t = np.arange(n) / SR
-    noise = np.convolve(rng.standard_normal(n), np.ones(24) / 24, "same")
-    x = 0.9 * np.sin(2 * np.pi * 95 * t * np.exp(-t * 6)) * np.exp(-t * 42) + 1.4 * noise * np.exp(-t * 60)
-    return np.stack([x, x], 1).astype(np.float32)
-
-
-def cough_sound(rng=np.random.default_rng(9)):
-    """Two weak, muffled coughs: filtered noise over a falling voiced tone."""
-    out = np.zeros((int(0.75 * SR), 2), np.float32)
-    for at, amp, dur in ((0.0, 1.0, 0.20), (0.27, 0.75, 0.24)):
-        n = int(dur * SR)
-        t = np.arange(n) / SR
-        env = np.minimum(1, t / 0.008) * np.exp(-t * 15)
-        noise = rng.standard_normal(n)
-        spec = np.fft.rfft(noise)
-        f = np.fft.rfftfreq(n, 1 / SR)
-        shape = sum(g * np.exp(-((f - c) / w) ** 2) for c, w, g in ((620, 220, 1.0), (1250, 330, 0.7), (2600, 600, 0.28)))
-        breath = np.fft.irfft(spec * shape, n)
-        breath /= np.abs(breath).max()
-        ph = 2 * np.pi * np.cumsum(185 - 260 * t) / SR
-        voice = sum(np.sin(ph * k) / k for k in (1, 2, 3, 4)) * 0.30
-        i = int(at * SR)
-        out[i:i + n] += (amp * env * (breath + voice))[:, None]
-    return out
-
-
 def find(folder):
     lib = {}
     for d, _s, fs in os.walk(folder):
@@ -127,16 +99,15 @@ def main(folder):
     mix = np.zeros((FRAMES * SR // FPS + SR * 4, 2), np.float32)
     for frame, name, gain, o in CUES:
         if name not in cache:
-            if name == "kk:step":
-                x = step_sound()
-            elif name == "kk:cough":
-                x = cough_sound()
-            elif name.startswith("kk:"):
+            if name.startswith("kk:"):
                 x = decode(os.path.join(ROOT, "assets", "audio", "sfx", name[3:] + ".wav"))
             else:
                 x = decode(lib[name])
             cache[name] = x / max(1e-6, np.abs(x).max())
         x = cache[name]
+        if "clip" in o:                      # one hit out of a longer recording (seconds)
+            x = x[int(o["clip"][0] * SR):int(o["clip"][1] * SR)]
+            x = x / max(1e-6, np.abs(x).max())
         rate = o.get("rate", 1.0)
         if rate != 1.0:
             idx = np.arange(0, len(x) - 1, rate)

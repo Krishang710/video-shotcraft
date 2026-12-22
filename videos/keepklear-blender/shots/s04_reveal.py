@@ -34,6 +34,7 @@ def _words(sc, words, z, size, start, accent=(), y=-1.2):
     x = -total / 2
     for i, o in enumerate(obs):
         w = o.dimensions.x
+        o.visible_shadow = False            # or the letters print faint shadows on the pedestal
         o.location.x = x + w / 2
         x += w + gap
         f = start + i * 5

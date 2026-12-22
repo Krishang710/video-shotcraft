@@ -71,41 +71,18 @@ PALETTE = {
     "liquid":       "#9EDCF5",
 }
 
-# ---------------------------------------------------------------- Jake (lock these)
-JAKE = {
-    "height": 1.78,
-    "skin": "#F6D2B8",
-    "skin_shade": "#D99C86",
-    "hair": "#6B4226",        # short brown hair
-    "hair_shade": "#3E2414",
-    "eyes": "#5B3A1E",        # warm brown iris
-    "hoodie": "#E3A72F",      # mustard hoodie, his signature colour
-    "hoodie_shade": "#A8701B",
-    "tee": "#F2F2F2",
-    "jeans": "#3B5378",
-    "jeans_shade": "#26364F",
-    "shoes": "#F7F7F7",
-    "shoe_sole": "#5B6470",
-}
-
-# The second person (sneeze shot) and the cleaner's glove.
-VISITOR = dict(JAKE, hair="#22252B", hair_shade="#101114", hoodie="#4E9F7C",
-               hoodie_shade="#2F6B50", jeans="#5A4A6B", jeans_shade="#3B3048",
-               eyes="#2B2B33")
-GLOVE = "#5AA9E6"
-CLOTH = "#FFD166"   # sunny microfibre cloth: contrasts with the blue glove and coat
+CLOTH = "#FFD84D"   # sunny microfibre cloth: contrasts with the blue glove and coat
+# The cast's wardrobe and hair colours live in tools/make_characters.py.
 
 # ---------------------------------------------------------------- fonts
 FONT_BOLD = os.path.join(ASSETS, "fonts", "Raleway-Bold.ttf")
 FONT_LIGHT = os.path.join(ASSETS, "fonts", "Raleway-Light.ttf")
 
 # ---------------------------------------------------------------- audio
-MUSIC = os.environ.get(
-    "KK_MUSIC",
-    os.path.normpath(os.path.join(ROOT, "..", "..", "assets", "audio", "bgm", "house-vibez.mp3")),
-)
 SFX_DIR = os.path.join(ASSETS, "audio", "sfx")
 
-# ---------------------------------------------------------------- end card copy
-# Placeholder line, swap for the approved tagline (or "" to drop it).
-TAGLINE = "Keep it clear."
+# ---------------------------------------------------------------- copy
+DRY_MINUTES = 5                                   # countdown length, confirmed by the client
+TAGLINE = "Clean that keeps working."             # headline of the client's poster
+FINE_PRINT = ("On hard, non-porous surfaces. Supplements, does not replace, cleaning, "
+              "disinfection or hand hygiene.")    # condensed from the poster's small print

@@ -3,3 +3,6 @@ renders/stills/
 *.blend
 *.blend1
 __pycache__/
+!assets/characters/*.blend
+renders/animatic/
+renders/*.mp4

@@ -8,8 +8,6 @@ Look recipe, used for every character, prop and set:
 Materials are cached by name, so a colour defined once in config is the
 exact same datablock in every shot.
 """
-import os
-
 import bpy
 
 from . import config as C
@@ -66,13 +64,94 @@ def _ramp(nodes, links, src, stops, interp="CONSTANT"):
     return r.outputs["Color"]
 
 
+def mood(nodes, links, which):
+    """Scene light colour ('kk_lit') or shadow colour ('kk_shade').
+
+    Shader-to-RGB cel shading ignores lamp colour, so each scene carries its
+    own two tints (set with util.set_mood) and every cel material reads them.
+    """
+    for n in nodes:
+        if n.type == "ATTRIBUTE" and n.attribute_name == which:
+            return n.outputs["Color"]
+    a = nodes.new("ShaderNodeAttribute")
+    a.attribute_type = "VIEW_LAYER"
+    a.attribute_name = which
+    return a.outputs["Color"]
+
+
+def _step(nodes, links, src, edge, soft=0.03):
+    m = nodes.new("ShaderNodeMapRange")
+    m.interpolation_type = "SMOOTHSTEP"
+    m.inputs["From Min"].default_value = edge - soft
+    m.inputs["From Max"].default_value = edge + soft
+    links.new(src, m.inputs["Value"])
+    return m.outputs["Result"]
+
+
+def cel(nodes, links, lit_col, shade_col, threshold, soft=0.03):
+    """Two-tone cel split between lit_col and shade_col (sockets or colours)."""
+    diff = nodes.new("ShaderNodeBsdfDiffuse")
+    diff.inputs["Color"].default_value = (1, 1, 1, 1)
+    s2r = nodes.new("ShaderNodeShaderToRGB")
+    links.new(diff.outputs["BSDF"], s2r.inputs["Shader"])
+    bw = nodes.new("ShaderNodeRGBToBW")
+    links.new(s2r.outputs["Color"], bw.inputs["Color"])
+    fac = _step(nodes, links, bw.outputs["Val"], threshold, soft)
+    a = _mix_rgb(nodes, links, 1.0, shade_col, mood(nodes, links, "kk_shade"), "MULTIPLY")
+    b = _mix_rgb(nodes, links, 1.0, lit_col, mood(nodes, links, "kk_lit"), "MULTIPLY")
+    return _mix_rgb(nodes, links, fac, a, b), fac
+
+
+def _paint(N, L, grad, wash, tiles):
+    """Multiplier colour for painted backgrounds (world-space, no UVs needed)."""
+    geo = N.new("ShaderNodeNewGeometry")
+    out = None
+
+    def mul(c):
+        return c if out is None else _mix_rgb(N, L, 1.0, out, c, "MULTIPLY")
+
+    if grad:
+        sep = N.new("ShaderNodeSeparateXYZ")
+        L.new(geo.outputs["Position"], sep.inputs[0])
+        m = N.new("ShaderNodeMapRange")
+        m.interpolation_type = "SMOOTHSTEP"
+        m.inputs["From Min"].default_value, m.inputs["From Max"].default_value = grad[0], grad[1]
+        L.new(sep.outputs["Z"], m.inputs["Value"])
+        out = mul(_mix_rgb(N, L, m.outputs["Result"], lin(grad[2]), (1, 1, 1, 1)))
+    if wash:
+        n = N.new("ShaderNodeTexNoise")
+        n.inputs["Scale"].default_value = 0.9
+        n.inputs["Detail"].default_value = 5.0
+        L.new(geo.outputs["Position"], n.inputs["Vector"])
+        lo, hi = 1 - wash, 1 + wash * 0.4
+        out = mul(_ramp(N, L, n.outputs["Fac"], [(0.35, (lo, lo, lo * 1.02, 1)), (0.65, (hi, hi, hi, 1))], "EASE"))
+    if tiles:
+        b = N.new("ShaderNodeTexBrick")
+        b.offset = 0.0
+        b.inputs["Scale"].default_value = 1.0
+        b.inputs["Brick Width"].default_value = tiles
+        b.inputs["Row Height"].default_value = tiles
+        b.inputs["Mortar Size"].default_value = 0.005
+        b.inputs["Mortar Smooth"].default_value = 0.2
+        b.inputs["Color1"].default_value = (1, 1, 1, 1)
+        b.inputs["Color2"].default_value = (0.90, 0.93, 0.95, 1)
+        b.inputs["Mortar"].default_value = (0.62, 0.68, 0.74, 1)
+        L.new(geo.outputs["Position"], b.inputs["Vector"])
+        out = mul(b.outputs["Color"])
+    return out
+
+
 def toon(name, base, shade=None, rim=0.25, rim_color="#FFFFFF", spec=0.0, spec_size=0.35,
-         threshold=0.42, alpha=1.0, emission=0.0, three_tone=False, pattern=None, pattern_scale=20.0,
-         pattern_strength=0.18):
+         threshold=0.42, alpha=1.0, emission=0.0, pattern=None, pattern_scale=20.0,
+         pattern_strength=0.18, grad=None, wash=0.0, tiles=None, gloss=0.0):
     """Main cel material. Colours are sRGB hex strings.
 
     pattern: None | 'rings' (fingerprint ridges) | 'streaks' (brushed metal)
              | 'dots' (cell texture). Drawn as hard-edged darker lines.
+    grad:    (z_low, z_high, hex) tints the colour towards hex at z_low, like a
+             painted background; wash adds faint watercolour variation.
+    tiles:   tile size in metres (thin joints + slight tone changes).
+    gloss:   0..1 mirror-like reflection of the scene (polished floors).
     """
     if name in _cache:
         return _cache[name]
@@ -81,17 +160,12 @@ def toon(name, base, shade=None, rim=0.25, rim_color="#FFFFFF", spec=0.0, spec_s
     base_c = lin(base)
     shade_c = lin(shade) if shade else tuple([c * 0.55 for c in base_c[:3]] + [1.0])
 
-    diff = N.new("ShaderNodeBsdfDiffuse")
-    diff.inputs["Color"].default_value = (1, 1, 1, 1)
-    s2r = N.new("ShaderNodeShaderToRGB")
-    L.new(diff.outputs["BSDF"], s2r.inputs["Shader"])
-    bw = N.new("ShaderNodeRGBToBW")
-    L.new(s2r.outputs["Color"], bw.inputs["Color"])
-    if three_tone:
-        mid = tuple([(a + b) / 2 for a, b in zip(base_c[:3], shade_c[:3])] + [1.0])
-        col = _ramp(N, L, bw.outputs["Val"], [(0.0, shade_c), (threshold * 0.6, mid), (threshold, base_c)])
-    else:
-        col = _ramp(N, L, bw.outputs["Val"], [(0.0, shade_c), (threshold, base_c)])
+    lit_in, dark_in = base_c, shade_c
+    if grad or wash or tiles:
+        paint = _paint(N, L, grad, wash, tiles)
+        lit_in = _mix_rgb(N, L, 1.0, base_c, paint, "MULTIPLY")
+        dark_in = _mix_rgb(N, L, 1.0, shade_c, paint, "MULTIPLY")
+    col, _fac = cel(N, L, lit_in, dark_in, threshold)
 
     if spec > 0:
         gl = N.new("ShaderNodeBsdfAnisotropic") if False else N.new("ShaderNodeBsdfGlossy")
@@ -149,20 +223,24 @@ def toon(name, base, shade=None, rim=0.25, rim_color="#FFFFFF", spec=0.0, spec_s
         L.new(bwm.outputs["Val"], mm.inputs[0])
         col = _mix_rgb(N, L, mm.outputs["Value"], col, shade_c, "MIX")
 
-    if os.environ.get("KK_STYLE") == "mob":
-        # painted look: soft brush-noise over the flat colour
-        pn = N.new("ShaderNodeTexNoise")
-        pn.inputs["Scale"].default_value = 9.0
-        pn.inputs["Detail"].default_value = 8.0
-        pn.inputs["Roughness"].default_value = 0.65
-        pr = _ramp(N, L, pn.outputs["Fac"], [(0.0, (0.88, 0.88, 0.9, 1)), (1.0, (1.04, 1.04, 1.04, 1))], interp="LINEAR")
-        col = _mix_rgb(N, L, 1.0, col, pr, "MULTIPLY")
-
     em = N.new("ShaderNodeEmission")
     em.inputs["Strength"].default_value = 1.0 + emission
     L.new(col, em.inputs["Color"])
     out = N.new("ShaderNodeOutputMaterial")
     shader = em.outputs["Emission"]
+    if gloss > 0:
+        gb = N.new("ShaderNodeBsdfGlossy")
+        gb.inputs["Roughness"].default_value = 0.16
+        gf = N.new("ShaderNodeLayerWeight")
+        gf.inputs["Blend"].default_value = 0.45
+        gm = N.new("ShaderNodeMapRange")
+        gm.inputs["To Min"].default_value, gm.inputs["To Max"].default_value = gloss * 0.35, gloss
+        L.new(gf.outputs["Facing"], gm.inputs["Value"])
+        mg = N.new("ShaderNodeMixShader")
+        L.new(gm.outputs["Result"], mg.inputs["Fac"])
+        L.new(shader, mg.inputs[1])
+        L.new(gb.outputs[0], mg.inputs[2])
+        shader = mg.outputs[0]
     if alpha < 1.0:
         tr = N.new("ShaderNodeBsdfTransparent")
         mx = N.new("ShaderNodeMixShader")
@@ -174,6 +252,40 @@ def toon(name, base, shade=None, rim=0.25, rim_color="#FFFFFF", spec=0.0, spec_s
     L.new(shader, out.inputs["Surface"])
     mat.diffuse_color = base_c
     _cache[name] = mat
+    return mat
+
+
+def light_shape(name, color, strength=0.5, soft=(0.0, 1.0)):
+    """Additive painted light (sun patches, beams, halos). The mesh's UV.y runs
+    from 0 (opaque) to 1 (gone). Node 'LEVEL' is the keyable brightness."""
+    mat = bpy.data.materials.new(name)
+    nt, N, L = _nodes(mat)
+    uv = N.new("ShaderNodeUVMap")
+    uv.uv_map = "UVMap"
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(uv.outputs[0], sep.inputs[0])
+    m = N.new("ShaderNodeMapRange")
+    m.interpolation_type = "SMOOTHSTEP"
+    m.inputs["From Min"].default_value, m.inputs["From Max"].default_value = soft
+    m.inputs["To Min"].default_value, m.inputs["To Max"].default_value = 1.0, 0.0
+    L.new(sep.outputs["Y"], m.inputs["Value"])
+    lv = N.new("ShaderNodeValue")
+    lv.name = "LEVEL"
+    lv.outputs[0].default_value = strength
+    mu = N.new("ShaderNodeMath")
+    mu.operation = "MULTIPLY"
+    L.new(m.outputs["Result"], mu.inputs[0])
+    L.new(lv.outputs[0], mu.inputs[1])
+    em = N.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = lin(color)
+    L.new(mu.outputs[0], em.inputs["Strength"])
+    tr = N.new("ShaderNodeBsdfTransparent")
+    ad = N.new("ShaderNodeAddShader")
+    L.new(tr.outputs[0], ad.inputs[0])
+    L.new(em.outputs[0], ad.inputs[1])
+    out = N.new("ShaderNodeOutputMaterial")
+    L.new(ad.outputs[0], out.inputs["Surface"])
+    mat.surface_render_method = "BLENDED"
     return mat
 
 
@@ -310,13 +422,8 @@ def toon_image(name, img, shade=0.72, rim=0.2, spec=0.0, threshold=0.35):
     tex = N.new("ShaderNodeTexImage")
     tex.image = img
     tex.interpolation = "Cubic"
-    diff = N.new("ShaderNodeBsdfDiffuse")
-    s2r = N.new("ShaderNodeShaderToRGB")
-    L.new(diff.outputs[0], s2r.inputs["Shader"])
-    bw = N.new("ShaderNodeRGBToBW")
-    L.new(s2r.outputs["Color"], bw.inputs["Color"])
-    lit = _ramp(N, L, bw.outputs["Val"], [(0.0, (shade, shade, shade, 1)), (threshold, (1, 1, 1, 1))])
-    col = _mix_rgb(N, L, 1.0, tex.outputs["Color"], lit, "MULTIPLY")
+    dark = _mix_rgb(N, L, 1.0, tex.outputs["Color"], (shade, shade, shade * 1.06, 1), "MULTIPLY")
+    col, _fac = cel(N, L, tex.outputs["Color"], dark, threshold)
     if spec > 0:
         gl = N.new("ShaderNodeBsdfGlossy")
         gl.inputs["Roughness"].default_value = 0.2

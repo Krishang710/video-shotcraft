@@ -29,59 +29,187 @@ def _append(dst, src, mat_index):
 
 
 # ====================================================================== product
-def bottle(sc, name="KK_Bottle", loc=(0, 0, 0), scale=1.0, col=None, outline=0.0025):
-    """Keep Klear trigger-spray bottle (~27 cm). Returns its root empty.
+def _bottle_metal(name="P_metal"):
+    """Polished aluminium drawn the way the poster shows it: hard vertical
+    light/dark streaks that converge on the shoulder. The streaks are tied to
+    the view (like real reflections), so they slide as the bottle turns.
+    Node 'SWEEP' is a keyable glint position (-1.6 .. 1.6, off = 9).
+    """
+    if name in toon._cache:
+        return toon._cache[name]
+    mat = bpy.data.materials.new(name)
+    nt, N, L = toon._nodes(mat)
+    az, up = _view_azimuth(N, L)
+    m = N.new("ShaderNodeMapRange")
+    m.inputs["From Min"].default_value, m.inputs["From Max"].default_value = -1.0, 1.0
+    L.new(az, m.inputs["Value"])
+    g = lambda h: lin(h)
+    streaks = toon._ramp(N, L, m.outputs["Result"], [
+        (0.00, g("#8794A3")), (0.11, g("#8E9AA8")), (0.17, g("#A9AFB6")), (0.215, g("#FFFFFF")), (0.29, g("#FFFFFF")),
+        (0.335, g("#54585E")), (0.385, g("#5C6066")), (0.43, g("#9A9EA3")), (0.57, g("#9A9EA3")), (0.615, g("#5A5E64")),
+        (0.66, g("#52565C")), (0.70, g("#C9CED6")), (0.735, g("#FFFFFF")), (0.78, g("#EEF3FA")), (0.83, g("#A3A8AF")),
+        (0.90, g("#8E9AA8")), (1.0, g("#8794A3"))], "LINEAR")
+    dome = toon._ramp(N, L, up, [(0.0, (0, 0, 0, 1)), (0.56, (0, 0, 0, 1)), (0.64, (1, 1, 1, 1))], "LINEAR")
+    dcol = toon._ramp(N, L, up, [(0.0, g("#E4EAF1")), (0.70, g("#DCE3EC")), (0.80, g("#93A1B0")), (1.0, g("#8C9BAB"))],
+                      "LINEAR")
+    bw = N.new("ShaderNodeRGBToBW")
+    L.new(dome, bw.inputs["Color"])
+    col = toon._mix_rgb(N, L, bw.outputs["Val"], streaks, dcol)
+    col = _sweep(N, L, az, col, 0.9)
+    col = toon._mix_rgb(N, L, 1.0, col, toon.mood(N, L, "kk_lit"), "MULTIPLY")
+    _emit(N, L, col)
+    toon._cache[name] = mat
+    return mat
 
-    Body is lathed; the label is a UV-wrapped band using assets/brand/label.png.
-    Replace label.png with the real artwork and everything updates.
+
+def _view_azimuth(N, L):
+    """Sideways facing (-1 left .. 1 right) and upward facing (0..1), seen from camera."""
+    geo = N.new("ShaderNodeNewGeometry")
+    vt = N.new("ShaderNodeVectorTransform")
+    vt.vector_type, vt.convert_from, vt.convert_to = "NORMAL", "WORLD", "CAMERA"
+    L.new(geo.outputs["Normal"], vt.inputs[0])
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(vt.outputs[0], sep.inputs[0])
+
+    def m(op, a, b=0.0):
+        n = N.new("ShaderNodeMath")
+        n.operation = op
+        for i, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                n.inputs[i].default_value = v
+            else:
+                L.new(v, n.inputs[i])
+        return n.outputs[0]
+
+    ang = m("ARCTAN2", sep.outputs["X"], m("ABSOLUTE", sep.outputs["Z"]))
+    return m("DIVIDE", ang, math.pi / 2), m("ABSOLUTE", sep.outputs["Y"])
+
+
+def _sweep(N, L, az, col, strength):
+    v = N.new("ShaderNodeValue")
+    v.name = "SWEEP"
+    v.outputs[0].default_value = 9.0
+    d = N.new("ShaderNodeMath")
+    d.operation = "SUBTRACT"
+    L.new(az, d.inputs[0])
+    L.new(v.outputs[0], d.inputs[1])
+    a = N.new("ShaderNodeMath")
+    a.operation = "ABSOLUTE"
+    L.new(d.outputs[0], a.inputs[0])
+    mr = N.new("ShaderNodeMapRange")
+    mr.interpolation_type = "SMOOTHSTEP"
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.05, 0.16
+    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = strength, 0.0
+    L.new(a.outputs[0], mr.inputs["Value"])
+    return toon._mix_rgb(N, L, mr.outputs["Result"], col, (1.25, 1.35, 1.45, 1))
+
+
+def _emit(N, L, col):
+    em = N.new("ShaderNodeEmission")
+    L.new(col, em.inputs["Color"])
+    out = N.new("ShaderNodeOutputMaterial")
+    L.new(em.outputs[0], out.inputs["Surface"])
+
+
+def _bottle_label(name="P_label"):
+    if name in toon._cache:
+        return toon._cache[name]
+    mat = bpy.data.materials.new(name)
+    nt, N, L = toon._nodes(mat)
+    tex = N.new("ShaderNodeTexImage")
+    tex.image = load_image(os.path.join(C.ASSETS, "brand", "label.png"))
+    tex.interpolation = "Cubic"
+    az, _up = _view_azimuth(N, L)
+    m = N.new("ShaderNodeMapRange")
+    m.inputs["From Min"].default_value, m.inputs["From Max"].default_value = -1.0, 1.0
+    L.new(az, m.inputs["Value"])
+    sh = toon._ramp(N, L, m.outputs["Result"], [
+        (0.0, lin("#D9DEE8")), (0.14, lin("#F4F6FA")), (0.24, lin("#FFFFFF")), (0.60, lin("#FFFFFF")),
+        (0.76, lin("#D3D7DF")), (0.86, lin("#AEB4C0")), (1.0, lin("#A3ABB9"))], "LINEAR")
+    col = toon._mix_rgb(N, L, 1.0, tex.outputs["Color"], sh, "MULTIPLY")
+    col = _sweep(N, L, az, col, 0.45)
+    col = toon._mix_rgb(N, L, 1.0, col, toon.mood(N, L, "kk_lit"), "MULTIPLY")
+    _emit(N, L, col)
+    toon._cache[name] = mat
+    return mat
+
+
+def key_sweep(f0, f1):
+    """Slide one bright glint across the bottle between two frames."""
+    for m in ("P_metal", "P_label"):
+        s = toon._cache[m].node_tree.nodes["SWEEP"].outputs[0]
+        key(s, "default_value", f0 - 1, 9.0, "CONSTANT")
+        key(s, "default_value", f0, -1.3, "SINE", "EASE_IN_OUT")
+        key(s, "default_value", f1, 1.3, "CONSTANT")
+        key(s, "default_value", f1 + 1, 9.0, "CONSTANT")
+
+
+BOTTLE_H = 0.240        # native size in metres, cap included
+BOTTLE_LABEL_Z = 0.078  # middle of the label
+
+
+def bottle(sc, name="KK_Bottle", loc=(0, 0, 0), scale=1.0, col=None, outline=0.0009):
+    """The Keep Klear bottle from the client's poster: silver body, rounded
+    shoulder, white ribbed screw cap with a notched ring. Returns the root;
+    the cap is its own object (<name>_cap) so it can be unscrewed.
     """
     root = empty(sc, name, loc, size=0.1, kind="CUBE", col=col)
     root.scale = (scale, scale, scale)
-    m_body = toon.toon("P_body", C.PALETTE["bottle_white"], "#C9D6E2", rim=0.35, rim_color=C.PALETTE["kk_sky"],
-                       spec=0.8, spec_size=0.6, threshold=0.3)
-    m_head = toon.toon("P_head", C.PALETTE["kk_blue"], C.PALETTE["kk_navy"], rim=0.35, rim_color=C.PALETTE["kk_sky"],
-                       spec=0.6, spec_size=0.55, threshold=0.3)
-    m_trigger = toon.toon("P_trigger", C.PALETTE["kk_sky"], "#3F93BC", rim=0.3, spec=0.5)
-    m_label = toon.toon_image("P_label", load_image(os.path.join(C.ASSETS, "brand", "label.png")), spec=0.35,
-                              rim=0.25)
+    m_metal = _bottle_metal()
+    m_cap = toon.toon("P_cap", "#FFFFFF", "#C3CBDA", rim=0.0, threshold=0.34)
+    ink = "#3A4664"
+    R = 0.0510
+    prof = [(0.0, 0.0), (R - 0.006, 0.0), (R - 0.0025, 0.0009), (R - 0.0007, 0.0032), (R, 0.0062)]
+    prof += [(R, z) for z in (0.04, 0.08, 0.12, 0.162)]
+    for i in range(1, 15):          # shoulder: a rounded, slightly flattened dome
+        a = math.radians(90 * i / 15)
+        prof.append((0.0185 + (R - 0.0185) * math.cos(a) ** 0.92, 0.162 + 0.037 * math.sin(a)))
+    prof += [(0.0183, 0.1992), (0.0181, 0.2005), (0.0181, 0.2065)]
+    ob = mesh_object(sc, name + "_body", bm_lathe(prof, 128), m_metal, parent=root, col=col)
+    toon.outline(ob, outline, ink)
 
-    prof = [(0.0, 0.0), (0.062, 0.0), (0.07, 0.008), (0.072, 0.03), (0.072, 0.17), (0.068, 0.2), (0.052, 0.225),
-            (0.03, 0.24), (0.022, 0.25), (0.022, 0.262)]
-    body = bm_lathe(prof, 64)
-    ob = mesh_object(sc, name + "_body", body, m_body, parent=root, col=col)
-    subsurf(ob, 1, 2)
-    if outline:
-        toon.outline(ob, outline)
-
-    # label band, UV wrapped (u = angle, front of label faces -Y)
     lb = bmesh.new()
-    seg, z0, z1, r = 96, 0.035, 0.165, 0.0735
+    seg, z0, z1, r = 160, 0.0206, 0.1357, R + 0.0004
     uv = lb.loops.layers.uv.new("UVMap")
-    rings = []
-    for z in (z0, z1):
-        ring = []
-        for i in range(seg + 1):
-            a = -math.pi / 2 - math.pi + 2 * math.pi * i / seg
-            ring.append(lb.verts.new((r * math.cos(a), r * math.sin(a), z)))
-        rings.append(ring)
+    rings = [[lb.verts.new((r * math.cos(a), r * math.sin(a), z))
+              for a in (-math.pi / 2 - math.pi + 2 * math.pi * i / seg for i in range(seg + 1))] for z in (z0, z1)]
     for i in range(seg):
         f = lb.faces.new((rings[0][i], rings[0][i + 1], rings[1][i + 1], rings[1][i]))
         for lp, (u, v) in zip(f.loops, ((i / seg, 0), ((i + 1) / seg, 0), ((i + 1) / seg, 1), (i / seg, 1))):
             lp[uv].uv = (u, v)
-    lab = mesh_object(sc, name + "_label", lb, m_label, parent=root, col=col)
+    mesh_object(sc, name + "_label", lb, _bottle_label(), parent=root, col=col)
 
-    # trigger sprayer head
-    hb = bmesh.new()
-    _append(hb, bm_transform(bm_cylinder(0.026, 0.03, 32), (0, 0, 0.275)), 0)       # collar
-    _append(hb, bm_transform(bm_box(0.05, 0.12, 0.05, 0.012, 3), (0, -0.03, 0.31)), 0)   # head
-    _append(hb, bm_transform(bm_cylinder(0.011, 0.03, 16), (0, -0.1, 0.315), (math.radians(90), 0, 0)), 0)  # nozzle
-    hobj = mesh_object(sc, name + "_head", hb, m_head, parent=root, col=col)
-    if outline:
-        toon.outline(hobj, outline)
-    tr = mesh_object(sc, name + "_trigger",
-                     bm_limb((0, -0.07, 0.29), (0, -0.075, 0.22), 0.011, 0.009), m_trigger, parent=root, col=col)
-    if outline:
-        toon.outline(tr, outline)
+    def ribbed(profile, ribs, depth, duty, per=6):
+        bm, n = bmesh.new(), ribs * per
+        rows = []
+        for rr, z, cut in profile:
+            rows.append([bm.verts.new(((rr - (depth * cut if (i % per) < duty else 0)) * math.cos(2 * math.pi * i / n),
+                                       (rr - (depth * cut if (i % per) < duty else 0)) * math.sin(2 * math.pi * i / n), z))
+                         for i in range(n)])
+        for a, b in zip(rows[:-1], rows[1:]):
+            for i in range(n):
+                bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+        bm.faces.new(list(reversed(rows[0])))
+        bm.faces.new(rows[-1])
+        bm.normal_update()
+        return bm
+
+    cb = bmesh.new()
+    _append(cb, ribbed([(0.0212, 0.2125, 0), (0.0214, 0.2145, 0), (0.0214, 0.2150, 1), (0.0214, 0.2352, 1),
+                        (0.0213, 0.2362, 0), (0.0207, 0.2384, 0), (0.0192, 0.2396, 0), (0.0, 0.2400, 0)][:-1], 56, 0.0009, 3),
+            0)
+    cap = mesh_object(sc, name + "_cap", cb, m_cap, parent=root, col=col)
+    rg = mesh_object(sc, name + "_ring", ribbed([(0.0224, 0.2058, 0), (0.0227, 0.2062, 1), (0.0227, 0.2118, 1),
+                                                 (0.0224, 0.2122, 0)], 24, 0.0011, 1, 8), m_cap, parent=root, col=col)
+    # ink hulls around plain cylinders, so the ribs do not turn into spikes
+    for part, hull in ((cap, [(0.0, 0.2120), (0.0212, 0.2120), (0.0214, 0.2150), (0.0214, 0.2352), (0.0207, 0.2384),
+                              (0.0192, 0.2396), (0.0, 0.2400)]),
+                       (rg, [(0.0, 0.2058), (0.0224, 0.2058), (0.0227, 0.2064), (0.0227, 0.2116), (0.0224, 0.2122),
+                             (0.0, 0.2122)])):
+        big = [(r + outline * (1 if r else 0), z + outline * (0.8 if z > 0.21 else -0.8)) for r, z in hull]
+        bm = bm_lathe(big, 64)
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
+        mesh_object(sc, part.name + "_ink", bm, toon.outline_mat(ink), parent=part, col=col)
     return root
 
 
@@ -215,7 +343,7 @@ def gloved_hand(sc, name="Cleaner", col=None):
     """
     root = empty(sc, name, size=0.08, col=col)
     m_glove = toon.toon("CL_glove", C.GLOVE, "#2F78B8", rim=0.4, spec=0.6, spec_size=0.55)
-    m_cloth = toon.toon("CL_cloth", C.CLOTH, "#D9A030", rim=0.2, threshold=0.35, three_tone=True, pattern="dots",
+    m_cloth = toon.toon("CL_cloth", C.CLOTH, "#D9A030", rim=0.2, threshold=0.35, pattern="dots",
                         pattern_scale=60.0, pattern_strength=0.25)
     m_scrub = toon.toon("CL_scrubs", "#4FB3A9", "#2D7F77", rim=0.2)
     import bmesh as _b
@@ -371,6 +499,26 @@ def logo_lockup(sc, name="LOGO", loc=(0, 0, 0), rot=(math.radians(90), 0, 0), he
 
 
 # ====================================================================== little FX
+def halo(sc, name, loc, radius, color="#FFFFFF", strength=0.5, col=None, parent=None, face=None):
+    """Soft round glow (additive). `face`: camera object it always turns to."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    c = bm.verts.new((0, 0, 0))
+    ring = [bm.verts.new((radius * math.cos(2 * math.pi * i / 48), radius * math.sin(2 * math.pi * i / 48), 0))
+            for i in range(48)]
+    for i in range(48):
+        f = bm.faces.new((c, ring[i], ring[(i + 1) % 48]))
+        for lp in f.loops:
+            lp[uv].uv = (0, 0 if lp.vert is c else 1)
+    ob = mesh_object(sc, name, bm, toon.light_shape(name + "_MAT", color, strength), parent=parent, smooth=False, col=col)
+    ob.location = loc
+    ob.visible_shadow = False
+    if face is not None:
+        t = ob.constraints.new("COPY_ROTATION")
+        t.target = face
+    return ob
+
+
 def sparkle(sc, name, loc, f0, size=0.05, color="#FFFFFF", life=10, rot=(math.radians(90), 0, 0), col=None,
             parent=None):
     """Four-point star that twinkles once (scale 0 -> size -> 0, with a spin)."""

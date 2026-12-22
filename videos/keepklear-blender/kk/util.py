@@ -95,10 +95,19 @@ def new_scene(name, length, world_color="#FFFFFF", world_strength=1.0):
     out = nt.nodes.new("ShaderNodeOutputWorld")
     nt.links.new(mix.outputs[0], out.inputs["Surface"])
     sc.world = w
+    set_mood(sc)
 
     # Outlines also get a Freestyle pass option, off by default (inverted hull is used).
     r.use_freestyle = False
     return sc
+
+
+def set_mood(sc, lit="#FFFFFF", shade="#FFFFFF", frame=None, interp="BEZIER"):
+    """Tint every cel material in the scene (lit side / shadow side)."""
+    for prop, col in (("kk_lit", lit), ("kk_shade", shade)):
+        sc[prop] = list(lin(col))
+        if frame is not None:
+            sc.keyframe_insert(data_path=f'["{prop}"]', frame=frame)
 
 
 def link(sc, ob, collection=None):

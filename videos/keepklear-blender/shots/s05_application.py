@@ -174,7 +174,7 @@ def build():
     U.key(aim, "location", 34, c0 + Vector((-0.02, -0.06, 0.085)), "CONSTANT")
     U.key(cam, "location", 1, c0 + Vector((-0.80, -0.34, 0.27)))
     U.key(cam, "location", 34, c0 + Vector((-0.72, -0.31, 0.24)), "CONSTANT")
-    for f in range(35, WIPE1 + 1, 7):
+    for f in (34.5, *range(42, WIPE1 + 1, 7)):         # cut between frames, or motion blur mixes both angles
         x = cloth_x(f)
         U.key(cam, "location", f, (x * 0.8 + X1 * 0.2 + 1.12, 0.62, 1.42), "LINEAR")
         U.key(aim, "location", f, (x - 0.10, 1.14, 1.17), "LINEAR")
@@ -185,7 +185,7 @@ def build():
     U.key(cam, "location", LENGTH, (X1 - 0.30, 0.46, 1.20))
     U.key(aim, "location", LENGTH, (X1 - 1.02, sets.RAIL_Y, 0.99))
     U.key(cam.data, "lens", 1, 42, "CONSTANT")
-    U.key(cam.data, "lens", 35, 34, "CONSTANT")
+    U.key(cam.data, "lens", 34.5, 34, "CONSTANT")
     U.key(cam.data, "lens", LENGTH, 34)
     U.handheld(cam, 36, 86, amp=0.004, freq=0.4, seed=5)
 

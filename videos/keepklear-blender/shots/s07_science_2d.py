@@ -75,8 +75,8 @@ def build():
     U.key(cam.data, "ortho_scale", 96, 3.3)
 
     # ---- cross-section: steel, coat, nano-spikes
-    rect(sc, "steel", 9, 1.2, P["steel"], (0, 0.05, -1.2))
-    for i in range(5):
+    rect(sc, "steel", 9, 2.4, P["steel"], (0, 0.05, -1.8))     # reaches past the frame in the widest view
+    for i in range(14):
         rect(sc, f"steel_line_{i}", 9, 0.008, "#9AA6AE", (0, 0.04, -0.75 - i * 0.12))
     coat = rect(sc, "coat", 9, 0.14, P["kk_sky"], (0, 0.03, -0.53), alpha=0.85)
     spike_mat, spike_glow = props.keyable_emission("2D_spike", P["kk_blue"], 1.0)
@@ -107,7 +107,7 @@ def build():
             U.show(ob, f)
             U.key(ob, "scale", f, (0, 1, 1) if ob is ln else (0, 0, 0), "EXPO", "EASE_OUT")
             U.key(ob, "scale", f + 8, (1, 1, 1))
-    mag = U.text(sc, "mag", "MAGNIFICATION  \u00d710,000", 0.07, (-1.55, -0.05, 0.62), material=m_lab2,
+    mag = U.text(sc, "mag", "MAGNIFIED VIEW", 0.07, (-1.55, -0.05, 0.62), material=m_lab2,
                  align="LEFT", bold=False, spacing=1.2)
     U.show(mag, 4)
 

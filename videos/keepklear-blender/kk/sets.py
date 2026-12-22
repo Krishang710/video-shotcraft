@@ -301,9 +301,10 @@ def coating(sc, x_start, x_end, name="COATING", col=None):
     lw = N.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.35
     ramp = N.new("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation = "CONSTANT"
+    ramp.color_ramp.interpolation = "EASE"
+    ramp.color_ramp.elements[0].position = 0.15
     ramp.color_ramp.elements[0].color = (0, 0, 0, 1)
-    ramp.color_ramp.elements[1].position = 0.55
+    ramp.color_ramp.elements[1].position = 0.80
     ramp.color_ramp.elements[1].color = (1, 1, 1, 1)
     Lk.new(lw.outputs["Facing"], ramp.inputs["Fac"])
     glow = N.new("ShaderNodeValue")
@@ -315,7 +316,7 @@ def coating(sc, x_start, x_end, name="COATING", col=None):
     Lk.new(ramp.outputs["Color"], bw.inputs["Color"])
     mul = N.new("ShaderNodeMath")
     mul.operation = "MULTIPLY"
-    mul.inputs[1].default_value = 0.55
+    mul.inputs[1].default_value = 0.30
     Lk.new(bw.outputs["Val"], mul.inputs[0])
     Lk.new(mul.outputs[0], add.inputs[0])
     Lk.new(glow.outputs[0], add.inputs[1])
@@ -384,15 +385,19 @@ def bedroom(sc):
         legs = math.exp(-(((abs(x) - 0.12) / 0.11) ** 2)) * 0.04 if y < -0.2 else 0
         fold = 0.012 * math.sin(y * 9 + x * 3)
         drape = -0.25 * max(0.0, (abs(x) - 0.72) / 0.1) if abs(x) > 0.72 else 0.0
-        v.co = Vector((x, y, 0.64 + body + legs + fold + drape))
+        turned = 0.022 if y > 0.62 else 0.0
+        v.co = Vector((x, y, 0.64 + body + legs + fold + drape + turned))
     bmesh.ops.transform(bm, matrix=__import__("mathutils").Matrix.Translation((0, -0.24, 0)), verts=bm.verts)
-    duvet = mesh_object(sc, "duvet", bm, m_duvet, col=col)
+    duvet = mesh_object(sc, "duvet", bm, [m_duvet, m_sheet, toon.toon("B_duvet_line", "#A9C6F5", "#6F8BD0", rim=0.0,
+                                                                     threshold=0.3)], col=col)
+    for p in duvet.data.polygons:        # turned-down sheet at the top, thin woven stripes below
+        row = p.index // 40
+        p.material_index = 1 if row >= 43 else 2 if row in (39, 41) or row % 8 == 0 else 0
     sol = duvet.modifiers.new("thick", "SOLIDIFY")
     sol.thickness = 0.03
     subsurf(duvet, 1, 2)
     toon.outline(duvet, 0.005)
     out["duvet"] = duvet
-    _box(sc, "duvet_fold", (1.45, 0.17, 0.06), (0, 0.585, 0.985), m_sheet, bevel=0.025, col=col, line=0.004)
 
     # nightstand, lamp, tissues, water
     _box(sc, "nightstand", (0.5, 0.45, 0.55), (1.15, 0.95, 0.275), m_stand, bevel=0.02, col=col, line=0.004)
@@ -423,7 +428,7 @@ def bedroom(sc):
     return out
 
 
-def studio(sc, top="#FFFFFF", bottom="#D9F0FA"):
+def studio(sc, top="#CFE6FF", bottom="#F3F9FF"):
     """Clean product studio: gradient sweep background + pedestal."""
     col = collection(sc, "SET_Studio")
     toon.gradient_world(sc, top, bottom)

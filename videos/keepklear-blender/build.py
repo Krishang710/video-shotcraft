@@ -5,7 +5,7 @@
 
 Creates keepklear_ad.blend next to this file with one scene per shot
 (S01_Hospital ... S08_Finale) and an EDIT scene whose sequencer places the
-shots back to back (900 frames, 30 fps) with music and sound effects.
+shots back to back (900 frames, 30 fps) with the sound mix.
 Open it in Blender, pick a scene from the top bar and press Space to play.
 """
 import importlib
@@ -40,7 +40,7 @@ def build_edit(scenes):
             continue
         s = strips.new_scene(name, sc, 5, offsets[name])
         s.frame_final_duration = length
-    audio.add_to_sequencer(ed, channel_music=1, channel_sfx=6)
+    audio.add_to_sequencer(ed)
     set_video_output(ed, os.path.join(C.RENDERS, "KeepKlear_30s.mp4"))
     return ed
 
@@ -53,11 +53,15 @@ def set_video_output(sc, path):
     im.file_format = "FFMPEG"
     r.ffmpeg.format = "MPEG4"
     r.ffmpeg.codec = "H264"
-    r.ffmpeg.constant_rate_factor = "HIGH"
-    r.ffmpeg.ffmpeg_preset = "GOOD"
+    r.ffmpeg.constant_rate_factor = "NONE"       # fixed bitrate instead of a quality target
+    r.ffmpeg.video_bitrate = C.VIDEO_KBPS
+    r.ffmpeg.minrate = 0
+    r.ffmpeg.maxrate = C.VIDEO_KBPS * 5 // 4
+    r.ffmpeg.buffersize = C.VIDEO_KBPS * 2
+    r.ffmpeg.ffmpeg_preset = "BEST"
     r.ffmpeg.gopsize = C.FPS
     r.ffmpeg.audio_codec = "AAC"
-    r.ffmpeg.audio_bitrate = 256
+    r.ffmpeg.audio_bitrate = 320
     r.ffmpeg.audio_mixrate = 48000
     r.ffmpeg.audio_channels = "STEREO"
     r.filepath = path

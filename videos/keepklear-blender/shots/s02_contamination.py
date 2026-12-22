@@ -36,6 +36,10 @@ def build():
     col = U.collection(sc, "MACRO")
     rnd = random.Random(7)
     U.sun(sc, "key_sun", (52, 0, 28), strength=2.6, color="#FFF4DF")
+    fill = U.sun(sc, "palm_fill", (75, 0, 55), strength=0.0, color="#FFFFFF")     # opens up the palm once it turns
+    fill.data.use_shadow = False
+    U.key(fill.data, "energy", 56, 0.0)
+    U.key(fill.data, "energy", 74, 1.5)
     U.set_mood(sc, lit="#FFFAF0", shade="#EDF0FF", frame=1)
     U.set_mood(sc, lit="#FFFAF0", shade="#EDF0FF", frame=34)
     U.set_mood(sc, lit="#EAF2E2", shade="#B9A6E0", frame=70)      # the light turns sickly
@@ -73,7 +77,7 @@ def build():
     s01.rest_hand(J, 44, w)
     J.hand_aim("L", 58, w + Vector((-0.02, 0.01, 0.075)), (0.55, -0.65, 0.45), (-0.45, -0.35, -0.8))
     J.fingers("L", 58, 0.22, 0.05, spread=5)
-    up = w + Vector((-0.055, -0.03, 0.115))
+    up = w + Vector((-0.03, -0.12, 0.075))
     J.hand_aim("L", 74, up, (0.25, -0.12, 1.0), (-0.62, -0.78, 0.12), "BEZIER")
     J.fingers("L", 74, 0.10, -0.1, spread=7)
     J.hand_aim("L", LENGTH, up + Vector((0, 0, 0.006)), (0.22, -0.10, 1.0), (-0.64, -0.76, 0.14))
@@ -98,8 +102,8 @@ def build():
 
     # ---- jumpers: hop from the rail onto the palm side of the hand
     spots = [("index1.L", 0.6), ("middle1.L", 0.7), ("ring1.L", 0.5), ("little1.L", 0.6), ("index2.L", 0.6),
-             ("middle2.L", 0.5), ("ring2.L", 0.7), ("index3.L", 0.4), ("middle3.L", 0.5), ("PALM", (0.010, 0.045)),
-             ("PALM", (-0.016, 0.050)), ("PALM", (0.000, 0.030)), ("PALM", (0.022, 0.058)), ("PALM", (-0.004, 0.066))]
+             ("middle2.L", 0.5), ("ring2.L", 0.7), ("index3.L", 0.4), ("middle3.L", 0.5), ("PALM", (0.012, 0.052)),
+             ("PALM", (-0.018, 0.056)), ("PALM", (0.020, 0.074)), ("PALM", (0.002, 0.062)), ("PALM", (-0.012, 0.078))]
     B = J.rig.data.bones
     hrest = B["hand.L"].matrix_local
     fdir = (B["middle1.L"].head_local - B["hand.L"].head_local).normalized()
@@ -110,10 +114,10 @@ def build():
     for i, (bone, at) in enumerate(spots):
         size = rnd.uniform(0.30, 0.42)
         if bone == "PALM":
-            bone, local = "hand.L", fdir * at[1] + across * at[0] + pdir * 0.0165
+            bone, local = "hand.L", fdir * at[1] + across * at[0] + pdir * 0.020
             normal = pdir
         else:
-            local = Vector((0, B[bone].length * at, 0.0088))
+            local = Vector((0, B[bone].length * at, 0.0095))
             normal = Vector((0, 0, 1))
         th = rnd.uniform(-70, -20)
         x = -2.3 + 3.4 * (i / len(spots)) + rnd.uniform(-0.3, 0.3)
@@ -138,7 +142,7 @@ def build():
                 mats[j["bone"]] = J.bone_world(sc, j["bone"])
             m = mats[j["bone"]]
             nrm = (m.to_3x3() @ j["normal"]).normalized()
-            land = m @ j["local"] + nrm * j["size"] * 0.16
+            land = m @ j["local"] + nrm * j["size"] * 0.24
             t = (f - j["fj"]) / 10.0
             s = U.smoothstep(max(0.0, min(1.0, t)))
             pos = j["start"].lerp(land, s) + Vector((0, -0.6, 1.0)) * math.sin(math.pi * max(0, min(1, t))) * 0.8
@@ -162,10 +166,10 @@ def build():
     U.key(aim, "location", 22, (0.6, 0.0, 1.0), "SINE", "EASE_IN_OUT")
     U.key(cam, "location", 46, (6.8, -6.0, 5.6), "SINE", "EASE_IN_OUT")
     U.key(aim, "location", 46, (0.5, 0.0, 1.3), "SINE", "EASE_IN_OUT")
-    hero = jumpers[9]["g"]
+    hero = jumpers[12]["g"]
     palm = U.world_matrix(sc, hero, 78).translation
     U.key(cam, "location", 78, palm + Vector((0.80, -0.58, 0.14)) * 11.5, "EXPO", "EASE_IN")
-    U.key(aim, "location", 78, palm + Vector((0.2, 0, 1.0)), "SINE", "EASE_IN")
+    U.key(aim, "location", 78, palm + Vector((0.0, -0.6, 1.3)), "SINE", "EASE_IN")
     end = U.world_matrix(sc, hero, LENGTH).translation
     U.key(aim, "location", 98, end)
     U.key(aim, "location", LENGTH, end)

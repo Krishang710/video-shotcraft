@@ -24,8 +24,8 @@ FINGERS = ("thumb", "index", "middle", "ring", "little")
 # shadow tint (multiplied with the painted texture), cel threshold, ink colour
 CLOTH_SHADE = "#8E8FBC"
 SURF = {
-    "face":     ("#F0AFA0", 0.10, "#6A2F27"),
-    "body":     ("#EFA898", 0.20, "#6A2F27"),
+    "face":     ("#F3B9AA", 0.10, "#6A2F27"),
+    "body":     ("#F7CBBB", 0.20, "#6A2F27"),
     "hair":     ("#A07E8C", 0.20, "#26140E"),
     "hair2":    ("#A07E8C", 0.20, "#26140E"),
     "hairback": ("#A07E8C", 0.20, "#26140E"),
@@ -417,11 +417,15 @@ def build(sc, char="jake", name=None, loc=(0, 0, 0), rot_z_deg=0.0, outline=0.00
             if i in slots:
                 ch.mats[k] = m
         me.polygons.foreach_set("material_index", slots)
-        if drop:
+        if part == "Body":
             import bmesh
             bm = bmesh.new()
             bm.from_mesh(me)
-            gone = [f for f in bm.faces if kinds[f.material_index] in drop]
+            top = kinds.index("top")
+            cuff = max(abs(v.co.x) for f in bm.faces if f.material_index == top for v in f.verts) - 0.05
+            # skin that is always inside the sleeve would poke through on big arm moves
+            gone = [f for f in bm.faces if kinds[f.material_index] in drop or (
+                kinds[f.material_index] == "body" and all(0.13 < abs(v.co.x) < cuff for v in f.verts))]
             bmesh.ops.delete(bm, geom=gone, context="FACES")
             bm.to_mesh(me)
             bm.free()
@@ -456,7 +460,7 @@ def build(sc, char="jake", name=None, loc=(0, 0, 0), rot_z_deg=0.0, outline=0.00
             ik = ch.pb(bone).constraints.new("IK")
             ik.name = "IK"
             ik.target, ik.pole_target = ch.ctrl[tgt], ch.ctrl[pole]
-            ik.pole_angle = math.radians(-90)
+            ik.pole_angle = math.radians(-90 if bone.startswith("shin") else 90)   # knees and elbows roll oppositely
             ik.chain_count = 2
         for bone, tgt in ((f"foot.{s}", f"foot_IK.{s}"), (f"hand.{s}", f"hand_IK.{s}")):
             cr = ch.pb(bone).constraints.new("COPY_ROTATION")

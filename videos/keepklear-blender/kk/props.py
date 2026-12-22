@@ -29,7 +29,7 @@ def _append(dst, src, mat_index):
 
 
 # ====================================================================== product
-def _bottle_metal(name="P_metal"):
+def _bottle_metal(name):
     """Polished aluminium drawn the way the poster shows it: hard vertical
     light/dark streaks that converge on the shoulder. The streaks are tied to
     the view (like real reflections), so they slide as the bottle turns.
@@ -111,7 +111,7 @@ def _emit(N, L, col):
     L.new(em.outputs[0], out.inputs["Surface"])
 
 
-def _bottle_label(name="P_label"):
+def _bottle_label(name):
     if name in toon._cache:
         return toon._cache[name]
     mat = bpy.data.materials.new(name)
@@ -134,10 +134,10 @@ def _bottle_label(name="P_label"):
     return mat
 
 
-def key_sweep(f0, f1):
+def key_sweep(sc, f0, f1):
     """Slide one bright glint across the bottle between two frames."""
-    for m in ("P_metal", "P_label"):
-        s = toon._cache[m].node_tree.nodes["SWEEP"].outputs[0]
+    for m in ("P_metal_", "P_label_"):
+        s = toon._cache[m + sc.name].node_tree.nodes["SWEEP"].outputs[0]
         key(s, "default_value", f0 - 1, 9.0, "CONSTANT")
         key(s, "default_value", f0, -1.3, "SINE", "EASE_IN_OUT")
         key(s, "default_value", f1, 1.3, "CONSTANT")
@@ -155,7 +155,7 @@ def bottle(sc, name="KK_Bottle", loc=(0, 0, 0), scale=1.0, col=None, outline=0.0
     """
     root = empty(sc, name, loc, size=0.1, kind="CUBE", col=col)
     root.scale = (scale, scale, scale)
-    m_metal = _bottle_metal()
+    m_metal = _bottle_metal("P_metal_" + sc.name)      # per scene: each shot keys its own glint
     m_cap = toon.toon("P_cap", "#FFFFFF", "#C3CBDA", rim=0.0, threshold=0.34)
     ink = "#3A4664"
     R = 0.0510
@@ -177,7 +177,7 @@ def bottle(sc, name="KK_Bottle", loc=(0, 0, 0), scale=1.0, col=None, outline=0.0
         f = lb.faces.new((rings[0][i], rings[0][i + 1], rings[1][i + 1], rings[1][i]))
         for lp, (u, v) in zip(f.loops, ((i / seg, 0), ((i + 1) / seg, 0), ((i + 1) / seg, 1), (i / seg, 1))):
             lp[uv].uv = (u, v)
-    mesh_object(sc, name + "_label", lb, _bottle_label(), parent=root, col=col)
+    mesh_object(sc, name + "_label", lb, _bottle_label("P_label_" + sc.name), parent=root, col=col)
 
     def ribbed(profile, ribs, depth, duty, per=6):
         bm, n = bmesh.new(), ribs * per
@@ -334,60 +334,106 @@ def droplet(sc, name, radius, col=None):
     return ob
 
 
-# ====================================================================== cleaner's hand + cloth
-def gloved_hand(sc, name="Cleaner", col=None):
-    """Forearm in scrubs + nitrile glove + folded microfibre cloth.
+# ====================================================================== cloth
+def cloth(sc, name="CLOTH", col=None, rail_r=0.024):
+    """Folded microfibre cloth draped over a rail that runs along X.
+    Origin = top of the rail."""
+    m = toon.toon("CL_cloth", C.CLOTH, "#E39A2E", rim=0.0, threshold=0.25, pattern="dots", pattern_scale=170.0,
+                  pattern_strength=0.22)
+    m_hem = toon.toon("CL_hem", "#FFF1B0", "#E8B45C", rim=0.0, threshold=0.25)
+    bm = bmesh.new()
+    nx, ns, half, length = 28, 36, 0.115, 0.19
+    r = rail_r + 0.004
+    rows = []
+    for i in range(nx + 1):
+        x = (i / nx - 0.5) * length
+        row = []
+        for j in range(ns + 1):
+            s = (j / ns * 2 - 1) * half
+            wave = 0.005 * math.sin(x * 62 + 1.3) + 0.003 * math.sin(x * 121)
+            arc = r * math.pi / 2
+            if abs(s) < arc:
+                a = s / r
+                y, z = r * math.sin(a), r * math.cos(a) - rail_r
+            else:
+                d = abs(s) - arc
+                sg = 1 if s > 0 else -1
+                y, z = sg * (r + (d * 0.10 + wave * d / 0.05) * (1 if sg < 0 else 0.3)), -rail_r - d
+            row.append(bm.verts.new((x + 0.004 * math.sin(s * 70), y, z)))
+        rows.append(row)
+    for i in range(nx):
+        for j in range(ns):
+            f = bm.faces.new((rows[i][j], rows[i + 1][j], rows[i + 1][j + 1], rows[i][j + 1]))
+            f.material_index = 1 if j in (0, ns - 1) or i in (0, nx - 1) else 0
+    bm.normal_update()
+    ob = mesh_object(sc, name, bm, [m, m_hem], col=col)
+    t = ob.modifiers.new("thick", "SOLIDIFY")
+    t.thickness, t.offset = 0.006, 1.0
+    subsurf(ob, 1, 1)
+    toon.outline(ob, 0.0016, "#6B3E12")
+    return ob
 
-    Built around the palm centre at origin; returns root empty. The cloth's
-    underside sits at z=0 so place the root on top of the rail.
-    """
-    root = empty(sc, name, size=0.08, col=col)
-    m_glove = toon.toon("CL_glove", C.GLOVE, "#2F78B8", rim=0.4, spec=0.6, spec_size=0.55)
-    m_cloth = toon.toon("CL_cloth", C.CLOTH, "#D9A030", rim=0.2, threshold=0.35, pattern="dots",
-                        pattern_scale=60.0, pattern_strength=0.25)
-    m_scrub = toon.toon("CL_scrubs", "#4FB3A9", "#2D7F77", rim=0.2)
-    import bmesh as _b
-    cl = bm_box(0.2, 0.15, 0.03, 0.012, 2)
-    for v in cl.verts:  # drape the cloth over the rail
-        v.co.z -= 1.8 * v.co.y ** 2
-    bm_transform(cl, (0, 0, 0.018))
-    cloth = mesh_object(sc, name + "_cloth", cl, m_cloth, parent=root, col=col)
-    subsurf(cloth, 2, 2)
-    toon.outline(cloth, 0.002)
-    palm = bm_capsule(0.04, 0.06, 16, 8)
-    for v in palm.verts:
-        v.co.x *= 0.45   # becomes the vertical axis after the 90-degree turn below
-    bm_transform(palm, (0, 0, 0.055), (0, math.radians(90), 0))
-    hp = mesh_object(sc, name + "_glove", palm, m_glove, parent=root, col=col)
-    subsurf(hp, 1, 2)
-    toon.outline(hp, 0.002)
-    for i in range(4):
-        f = mesh_object(sc, f"{name}_finger{i}", bm_limb((-0.027 + i * 0.018, 0.03, 0.055),
-                                                         (-0.029 + i * 0.019, 0.07, 0.028), 0.011, 0.009),
-                        m_glove, parent=root, col=col)
-        toon.outline(f, 0.0015)
-    th = mesh_object(sc, name + "_thumb", bm_limb((-0.04, -0.01, 0.05), (-0.075, 0.02, 0.035), 0.012, 0.01),
-                     m_glove, parent=root, col=col)
-    toon.outline(th, 0.0015)
-    wrist = mesh_object(sc, name + "_wrist", bm_limb((0.04, -0.03, 0.06), (0.2, -0.26, 0.22), 0.032, 0.045),
-                        m_glove, parent=root, col=col)
-    toon.outline(wrist, 0.002)
-    sleeve = mesh_object(sc, name + "_sleeve", bm_limb((0.17, -0.22, 0.19), (0.45, -0.62, 0.5), 0.052, 0.06),
-                         m_scrub, parent=root, col=col)
-    toon.outline(sleeve, 0.003)
-    return root
+
+# ====================================================================== poster ribbon
+RIBBON = ("#1767CE", "#4797F6", "#8CC1FB", "#D3E7FC", "#4797F6", "#1767CE")
+
+
+def ribbon(sc, name, path, width, f_in, f_out, col=None, colors=RIBBON, taper=0.25):
+    """Layered blue ribbon from the client's poster. `path(u)` gives the centre
+    line for u in 0..1; the ribbon draws itself on between f_in and f_out."""
+    bm = bmesh.new()
+    uv = bm.loops.layers.uv.new("UVMap")
+    n = 140
+    pts = [Vector(path(i / n)) for i in range(n + 1)]
+    rows = []
+    for i, p in enumerate(pts):
+        t = (pts[min(n, i + 1)] - pts[max(0, i - 1)]).normalized()
+        side = Vector((-t.z, 0, t.x)).normalized()
+        w = width * (1 - taper * abs(2 * i / n - 1)) / 2
+        rows.append((bm.verts.new(p - side * w), bm.verts.new(p + side * w)))
+    for i in range(n):
+        f = bm.faces.new((rows[i][0], rows[i + 1][0], rows[i + 1][1], rows[i][1]))
+        for lp, c in zip(f.loops, ((i / n, 0), ((i + 1) / n, 0), ((i + 1) / n, 1), (i / n, 1))):
+            lp[uv].uv = c
+    mat = bpy.data.materials.new(f"RIBBON_{sc.name}_{name}")
+    nt, N, L = toon._nodes(mat)
+    un = N.new("ShaderNodeUVMap")
+    un.uv_map = "UVMap"
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(un.outputs[0], sep.inputs[0])
+    col_ = toon._ramp(N, L, sep.outputs["Y"], [(i / len(colors), lin(c)) for i, c in enumerate(colors)])
+    v = N.new("ShaderNodeValue")
+    gt = N.new("ShaderNodeMath")
+    gt.operation = "LESS_THAN"
+    L.new(sep.outputs["X"], gt.inputs[0])
+    L.new(v.outputs[0], gt.inputs[1])
+    em = N.new("ShaderNodeEmission")
+    L.new(col_, em.inputs["Color"])
+    tr = N.new("ShaderNodeBsdfTransparent")
+    mx = N.new("ShaderNodeMixShader")
+    L.new(gt.outputs[0], mx.inputs["Fac"])
+    L.new(tr.outputs[0], mx.inputs[1])
+    L.new(em.outputs[0], mx.inputs[2])
+    out = N.new("ShaderNodeOutputMaterial")
+    L.new(mx.outputs[0], out.inputs["Surface"])
+    ob = mesh_object(sc, name, bm, mat, smooth=False, col=col)
+    ob.visible_shadow = False
+    key(v.outputs[0], "default_value", f_in, 0.0, "QUART", "EASE_IN_OUT")
+    key(v.outputs[0], "default_value", f_out, 1.01)
+    return ob
 
 
 # ====================================================================== HUD countdown
 def countdown_hud(sc, cam, f_in, f_start, f_end, f_out, dist=1.0, pos=(0.22, 0.09), col=None):
-    """Camera-locked '5:00 -> 0:00' drying timer with a draining ring.
+    """Camera-locked drying timer with a draining ring (length: C.DRY_MINUTES).
 
-    Times are compressed: the 5-minute dry runs from f_start to f_end, then a
+    Time is compressed: the whole dry runs from f_start to f_end, then a
     check mark and 'READY' pop on. Everything stays a real 3D object, so it
     picks up motion blur and depth with the shot.
     """
     P = C.PALETTE
-    hud = empty(sc, "HUD", (pos[0], pos[1], -dist), size=0.02, col=col)
+    hud = empty(sc, "HUD", (pos[0] * dist, pos[1] * dist, -dist), size=0.02, col=col)
+    hud.scale = (dist,) * 3          # same size on screen at any distance
     hud.parent = cam
     m_disc = toon.flat("HUD_disc", "#FFFFFF", 1.0, alpha=0.92)
     m_track = toon.flat("HUD_track", "#D7EEF8")
@@ -420,7 +466,8 @@ def countdown_hud(sc, cam, f_in, f_start, f_end, f_out, dist=1.0, pos=(0.22, 0.0
     key(cu, "bevel_factor_end", f_end, 0.0, "LINEAR")
 
     # digits: one text object per displayed value (crisp, no per-frame scripting)
-    vals = list(range(300, -1, -15))
+    total = C.DRY_MINUTES * 60
+    vals = list(range(total, -1, -total // 20))
     span = f_end - f_start
     for i, v in enumerate(vals):
         t = text(sc, f"HUD_t{v:03d}", f"{v // 60}:{v % 60:02d}", R * 0.55, (0, 0.004, 0.002), (0, 0, 0), m_txt,
@@ -447,8 +494,8 @@ def countdown_hud(sc, cam, f_in, f_start, f_end, f_out, dist=1.0, pos=(0.22, 0.0
         key(ob, "scale", f_end + 12, (1, 1, 1))
     # whole HUD pops in and out
     key(hud, "scale", f_in, (0, 0, 0), "BACK", "EASE_OUT")
-    key(hud, "scale", f_in + 9, (1, 1, 1))
-    key(hud, "scale", f_out - 7, (1, 1, 1), "BACK", "EASE_IN")
+    key(hud, "scale", f_in + 9, (dist * 1.15,) * 3)
+    key(hud, "scale", f_out - 7, (dist * 1.15,) * 3, "BACK", "EASE_IN")
     key(hud, "scale", f_out, (0, 0, 0))
     return hud
 

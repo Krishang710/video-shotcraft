@@ -1,109 +1,195 @@
-"""Shot 5 (15.5-20.0 s, 135 f): back in the same hospital corridor. A cleaner
-mists Keep Klear onto a microfibre cloth and wipes the handrail; a glossy
-sky-blue coat follows the cloth. Then a 5-minute drying countdown.
+"""Shot 5 (15.5-20.0 s, 135 f): the same hospital corridor. A cleaner pours
+Keep Klear onto a microfibre cloth and wipes the handrail; a glossy coat
+follows the cloth. Then the drying countdown (length in kk/config.py).
 
-  f1-8     whip-in from the left (continues shot 4's whip pan)
-  f6-20    bottle sprays a mist onto the cloth
-  f20-84   wipe along the rail, scrub wobble, coat 'paints' on behind it
-  f84-135  pull back to the treated rail; HUD timer 5:00 -> 0:00, READY
-Out-transition: GRAPHIC MATCH: same rail, same angle -> shot 6.
+  f1-8     whip-in (continues shot 4's whip pan)
+  f4-32    the bottle tips and pours onto the cloth
+  f35      cut to a front angle
+  f34-84   wipe along the rail towards camera, coat 'paints' on behind it
+  f86-135  camera swings to the treated rail; timer runs down, READY
+Out-transition: GRAPHIC MATCH: same rail, same light -> shot 6.
 """
 import math
 import random
 
-from mathutils import Vector
+import bpy
+from mathutils import Matrix, Vector
 
-from kk import config as C, util as U, sets, toon, props
+from kk import config as C, util as U, sets, toon, props, anime
+from shots.s01_hospital import lights
 
 NAME, LENGTH = "S05_Application", 135
-STILLS = [4, 14, 50, 100, 128]
+STILLS = [6, 20, 44, 66, 100, 128]
 
-X_START, X_END = 1.6, 4.4
-WIPE_F0, WIPE_F1 = 20, 84
+X0, X1 = 2.1, 3.9
+WIPE0, WIPE1 = 34, 84
+STAND_Y = 0.93
+SCALE = 0.90                     # the cleaner is a little shorter than Jake's visitor
+TOP = sets.RAIL_Z + sets.RAIL_R
+
+
+def cloth_x(f):
+    if f <= WIPE0:
+        return X0
+    t = min(1.0, (f - WIPE0) / (WIPE1 - WIPE0))
+    s = U.smoothstep(t) * 0.35 + t * 0.65
+    return X0 + (X1 - X0) * s + 0.035 * math.sin(t * math.pi * 8) * (1 - abs(2 * t - 1))
+
+
+def ease(f, a, b):
+    return U.smoothstep((f - a) / (b - a))
 
 
 def build():
     sc = U.new_scene(NAME, LENGTH, "#F7FAFB")
-    H = sets.hospital(sc)
+    sets.hospital(sc)
+    lights(sc, 3.0)
     rnd = random.Random(5)
     P = C.PALETTE
-    U.sun(sc, "key_sun", (55, 0, 120), strength=2.2, color="#FFF8EE")
-    U.area_light(sc, "rail_key", (3.0, -0.4, 2.2), (3.0, 1.3, 0.9), power=400, size=1.2)
 
-    top = sets.RAIL_Z + sets.RAIL_R
-    coat = sets.coating(sc, X_START, X_END + 0.6)
-    U.key(coat, "scale", 1, (0.001, 1, 1), "LINEAR")
-    U.key(coat, "scale", WIPE_F0, (0.001, 1, 1), "LINEAR")
+    # ---- the coat grows exactly under the cloth's trailing edge, then dries clear
+    span = X1 + 0.10 - (X0 - 0.10)
+    coat = sets.coating(sc, X0 - 0.10, X1 + 0.10)
     glow = coat.active_material.node_tree.nodes["GLOW"].outputs[0]
-    U.key(glow, "default_value", WIPE_F0, 0.35)
-    U.key(glow, "default_value", 100, 0.35)
-    U.key(glow, "default_value", 124, 0.08)     # it 'dries' clear
+    for f, v in ((1, 0.50), (96, 0.50), (122, 0.10), (LENGTH, 0.10)):
+        U.key(glow, "default_value", f, v)
+    U.show(coat, WIPE0 + 1)
 
-    # ---- cleaner's hand + cloth riding the rail
-    hand = props.gloved_hand(sc, "Cleaner")
-    path = []
+    # ---- cleaner faces the rail; everything is solved per frame from the cloth
+    S = anime.build(sc, "staff", "Cleaner", loc=(X0, STAND_Y, 0), rot_z_deg=180, drop=("tie",))
+    S.root.scale = (SCALE,) * 3
+    anime.stand(S, 1)
+    S.expression(1, "happy")
+    S.blink(50, 0.0)
+    S.ik("arm.L", 1, 1.0)
+    S.ik("arm.R", 1, 1.0)
+    S.rot("spine", 1, (13, 0, 0))
+    S.rot("neck", 1, (8, 0, 0))
+    S.rot("head", 1, (20, -8, 0))
+    S.look(1, -4, 6)
+    S.ctrl["elbow_pole.R"].location = (-0.75, 0.5, 1.2)
+    S.ctrl["elbow_pole.L"].location = (0.8, 0.5, 1.1)
+    S.fingers("R", 1, (0.20, 0.18, 0.20, 0.26), 0.1, spread=5)
+    S.fingers("L", 1, (0.52, 0.54, 0.56, 0.58), 0.55, spread=2)
+    cl = props.cloth(sc)
+    btl = props.bottle(sc, "KK_Bottle_S05", (0, 0, 0), 1.0)
+    btl.rotation_mode = "QUATERNION"
+    for part in ("_cap", "_cap_ink"):
+        ob = sc.objects[btl.name + part]
+        ob.hide_render = ob.hide_viewport = True          # it is already open
+
+    def to_char(p, x):
+        """world point -> the cleaner's own space"""
+        return Vector((-(p.x - x), -(p.y - STAND_Y), p.z)) / SCALE
+
+    def dir_char(d):
+        return Vector((-d.x, -d.y, d.z))
+
+    label = Vector((-0.96, -0.28, 0.0)).normalized()        # label faces the camera
+    lean = Vector((-0.28, 0.96, 0.0)).normalized()          # the bottle tips towards the rail
+    grip = 0.085
+    mouth_at = Vector((X0 - 0.045, sets.RAIL_Y - 0.012, TOP + 0.115))
+    axis = lambda deg: Vector((0, 0, 1)) * math.cos(math.radians(deg)) + lean * math.sin(math.radians(deg))
+    held0 = mouth_at - axis(118) * (0.2065 - grip)
     for f in range(1, LENGTH + 1):
-        if f <= WIPE_F0:
-            x = X_START - 0.05
-        elif f <= WIPE_F1:
-            t = (f - WIPE_F0) / (WIPE_F1 - WIPE_F0)
-            x = X_START + (X_END - X_START) * (t - 0.05 * math.sin(2 * math.pi * t * 4)) if t < 1 else X_END
-        else:
-            x = X_END
-        scrub = 0.012 * math.sin(f * 0.9) if WIPE_F0 < f < WIPE_F1 else 0.0
-        lift = 0.0 if f < WIPE_F1 + 4 else min(1.2, (f - WIPE_F1 - 4) * 0.05)
-        U.key(hand, "location", f, (x + lift * 0.3, sets.RAIL_Y + scrub - lift * 0.6, top + lift), "LINEAR")
-        U.key(hand, "rotation_euler", f, (0, math.radians(4 * math.sin(f * 0.5)), 0), "LINEAR")
-        path.append(x)
-        if WIPE_F0 <= f:
-            # the coat ends exactly under the cloth's trailing edge
-            U.key(coat, "scale", f, (max(0.001, min(1.0, (x - X_START + 0.05) / (X_END + 0.6 - X_START))), 1, 1),
+        x = cloth_x(f)
+        after = ease(f, WIPE1 + 2, WIPE1 + 16)
+        rub = 0.010 * math.sin(f * 0.8) if WIPE0 < f < WIPE1 else 0.0
+        body_x = x - 0.10
+        U.key(S.root, "location", f, (body_x, STAND_Y - after * 0.1, 0), "LINEAR")
+        # cloth + right hand
+        top = Vector((x, sets.RAIL_Y, TOP + 0.14 * after))
+        U.key(cl, "location", f, top + Vector((0, -0.10 * after, 0)), "LINEAR")
+        U.key(cl, "rotation_euler", f, (math.radians(3 * math.sin(f * 0.8)), 0, math.radians(2.5 * math.sin(f * 0.4))),
+              "LINEAR")
+        fdir = Vector((0.10, 0.96, -0.20)).normalized()
+        wrist = top + Vector((0.045, rub - 0.10 * after, 0.028)) - fdir * 0.072
+        S.hand_aim("R", f, to_char(wrist, body_x), dir_char(fdir), (0, 0, -1), "LINEAR")
+        # bottle + left hand
+        tilt = 12 + 106 * ease(f, 4, 13) - 100 * ease(f, 28, 37)
+        away = ease(f, 31, 44)
+        held = held0 + Vector((x - X0, 0, 0)) + Vector((-0.20, -0.25, -0.02)) * away + Vector((0, 0, 0.05)) * (1 - ease(f, 1, 9))
+        a = axis(tilt)
+        rot = Matrix((label.cross(a) * -1, label * -1, a)).transposed()       # columns: x, y (label is -Y), z
+        if rot.determinant() < 0:
+            rot = Matrix((label.cross(a), label * -1, a)).transposed()
+        U.key(btl, "location", f, held - a * grip, "LINEAR")
+        U.key(btl, "rotation_quaternion", f, rot.to_quaternion(), "LINEAR")
+        fd = (a.cross(label) * -1 - label * -0.15).normalized()               # fingers wrap over the top of the body
+        wrist = held - label * 0.060 - fd * 0.022
+        S.hand_aim("L", f, to_char(wrist, body_x), dir_char(fd), dir_char(label), "LINEAR")
+        if f > WIPE0:
+            U.key(coat, "scale", f, (max(0.001, min(1.0, (x - 0.05 - (X0 - 0.10)) / span)) if f < WIPE1 else 1.0, 1, 1),
                   "LINEAR")
-    U.key(coat, "scale", WIPE_F1 + 6, (1.0, 1, 1), "SINE", "EASE_OUT")
-    # sparkles trail the cloth
-    for i in range(16):
-        f = WIPE_F0 + 4 + i * 4
-        x = path[min(f, LENGTH) - 1] - 0.08
-        props.sparkle(sc, f"coat_sparkle_{i}", (x - rnd.uniform(0, 0.25), sets.RAIL_Y - 0.03, top + rnd.uniform(0.0, 0.03)),
-                      f, size=rnd.uniform(0.012, 0.02), color=rnd.choice(("#FFFFFF", P["kk_sky"])),
-                      rot=(math.radians(90), 0, math.radians(-30)), life=10)
 
-    # ---- the bottle sweeps in, mists the cloth, sweeps out
-    btl = props.bottle(sc, "KK_Bottle_S05", (X_START + 0.34, sets.RAIL_Y - 0.03, top + 0.03), 1.0)
-    btl.rotation_euler = (math.radians(35), 0, math.radians(-90))   # nozzle aims down-left at the cloth
-    U.key(btl, "location", 1, (X_START + 0.9, sets.RAIL_Y - 0.3, top + 0.45), "QUART", "EASE_OUT")
-    U.key(btl, "location", 8, (X_START + 0.34, sets.RAIL_Y - 0.03, top + 0.03))
-    U.key(btl, "location", 18, (X_START + 0.34, sets.RAIL_Y - 0.03, top + 0.03), "QUART", "EASE_IN")
-    U.key(btl, "location", 26, (X_START + 1.0, sets.RAIL_Y - 0.3, top + 0.5))
-    U.hide_tree(btl, 1, 27)
-    nozzle = U.world_matrix(sc, btl, 10) @ Vector((0, -0.12, 0.315))
-    m_mist = toon.flat("MIST", "#DFF4FD", 1.2, alpha=0.55)
-    for i in range(26):
-        d = U.mesh_object(sc, f"mist_{i}", U.bm_sphere(rnd.uniform(0.004, 0.009), 8, 6), m_mist)
-        f0 = 9 + rnd.randint(0, 7)
-        end = Vector((X_START + rnd.uniform(-0.08, 0.06), sets.RAIL_Y + rnd.uniform(-0.05, 0.05), top + rnd.uniform(0.02, 0.06)))
-        U.show(d, f0, f0 + 7)
-        U.key(d, "location", f0, nozzle, "LINEAR")
-        U.key(d, "location", f0 + 6, end)
+    # ---- the pour: stream, wet patch, little splashes
+    m_liq = toon.toon("POUR", "#C9EEFF", "#79C5EE", rim=0.55, rim_color="#FFFFFF", alpha=0.85, threshold=0.2)
+    tip = mouth_at + axis(118) * 0.002 + Vector((0, 0, -0.008))
+    drop_h = tip.z - TOP - 0.004
+    bm = U.bm_lathe([(0.0030 + 0.0045 * (i / 12) ** 2 + 0.0007 * math.sin(i * 1.9), -drop_h * (1 - i / 12)) for i in range(13)], 20)
+    stream = U.mesh_object(sc, "pour_stream", bm, m_liq)
+    stream.location = tip
+    U.show(stream, 12, 31)
+    U.key(stream, "scale", 12, (1, 1, 0.02), "QUAD", "EASE_IN")
+    U.key(stream, "scale", 15, (1, 1, 1))
+    for f in range(16, 27, 2):
+        U.key(stream, "scale", f, (1 + 0.14 * math.sin(f * 2.1), 1 + 0.14 * math.cos(f * 1.7), 1), "LINEAR")
+    U.key(stream, "scale", 28, (0.9, 0.9, 1))
+    U.key(stream, "scale", 30, (0.1, 0.1, 1))
+    wet = U.mesh_object(sc, "wet_patch", U.bm_sphere(0.034, 32, 12, (1.25, 0.70, 0.12)),
+                        toon.toon("WET", "#A9DDF5", "#6FB6DE", rim=0.4, alpha=0.7, threshold=0.2))
+    wet.parent = cl
+    wet.location = (-0.045, 0, 0.009)
+    U.key(wet, "scale", 14, (0, 0, 0), "SINE", "EASE_OUT")
+    U.key(wet, "scale", 30, (1, 1, 1))
+    for i in range(14):
+        d = U.mesh_object(sc, f"splash_{i}", U.bm_sphere(rnd.uniform(0.0022, 0.0045), 10, 8), m_liq)
+        f0 = 15 + (i * 14) // 14
+        U.show(d, f0, f0 + 9)
+        s0 = Vector((X0 - 0.045, sets.RAIL_Y - 0.01, TOP + 0.014))
+        v = Vector((rnd.uniform(-0.06, 0.06), rnd.uniform(-0.05, 0.03), 0))
+        for k in range(9):
+            t = k / 8
+            U.key(d, "location", f0 + k, s0 + v * t + Vector((0, 0, 0.055 * t * (1 - t) * 4 * (0.5 + 0.5 * (i % 3) / 2))), "LINEAR")
 
-    # ---- camera: whip-in, follow the cloth, pull back for the timer
-    cam, aim = U.camera(sc, "CAM_S05", lens=40, loc=(X_START + 0.35, 0.65, 1.15),
-                        target=(X_START, sets.RAIL_Y, top), dof_fstop=2.8)
-    U.key(aim, "location", 1, (X_START - 2.5, sets.RAIL_Y - 0.6, top + 0.3), "EXPO", "EASE_OUT")
-    U.key(aim, "location", 8, (X_START + 0.12, sets.RAIL_Y, top))
-    U.key(cam, "location", 1, (X_START + 0.4, 0.62, 1.18))
-    U.key(cam, "location", WIPE_F0, (X_START + 0.45, 0.66, 1.15), "SINE", "EASE_IN_OUT")
-    for f in range(WIPE_F0 + 8, WIPE_F1 + 1, 8):
-        x = path[f - 1]
-        U.key(aim, "location", f, (x - 0.05, sets.RAIL_Y, top), "LINEAR")
-        U.key(cam, "location", f, (x + 0.45, 0.66, 1.15), "LINEAR")
-    U.key(cam, "location", 108, (X_END + 1.4, 0.25, 1.3), "SINE", "EASE_IN_OUT")
-    U.key(aim, "location", 108, ((X_START + X_END) / 2 + 0.4, sets.RAIL_Y, top - 0.02), "SINE", "EASE_IN_OUT")
-    U.key(cam, "location", LENGTH, (X_END + 1.25, 0.3, 1.25))
-    U.key(cam.data, "lens", 1, 40)
-    U.key(cam.data, "lens", WIPE_F1, 40)
-    U.key(cam.data, "lens", 108, 32)
+    # ---- sparkles trail the cloth
+    for i in range(20):
+        f = WIPE0 + 6 + int(i * 2.4)
+        x = cloth_x(f) - rnd.uniform(0.10, 0.34)
+        if x < X0 - 0.05:
+            continue
+        props.sparkle(sc, f"coat_sparkle_{i}", (x, sets.RAIL_Y - 0.03, TOP + rnd.uniform(0.0, 0.03)), f,
+                      size=rnd.uniform(0.022, 0.05), color=rnd.choice(("#FFFFFF", P["kk_sky"])),
+                      rot=(math.radians(90), 0, math.radians(60)), life=14)
+    for i in range(8):
+        props.sparkle(sc, f"dry_sparkle_{i}", (X0 + 0.15 + i * 0.21, sets.RAIL_Y - 0.03, TOP + 0.01), 118 + i, size=0.055,
+                      color="#FFFFFF", rot=(math.radians(90), 0, math.radians(30)), life=14)
 
-    # ---- HUD drying timer (camera-locked)
-    props.countdown_hud(sc, cam, f_in=90, f_start=96, f_end=120, f_out=LENGTH + 8, dist=1.0, pos=(0.26, 0.11))
+    # ---- camera
+    c0 = Vector((X0, sets.RAIL_Y, TOP))
+    cam, aim = U.camera(sc, "CAM_S05", lens=42, loc=(0, 0, 0), target=c0, dof_fstop=3.2)
+    U.key(aim, "location", 1, c0 + Vector((0.5, 2.2, 0.2)), "EXPO", "EASE_OUT")
+    U.key(aim, "location", 8, c0 + Vector((-0.02, -0.07, 0.10)))
+    U.key(aim, "location", 34, c0 + Vector((-0.02, -0.06, 0.085)), "CONSTANT")
+    U.key(cam, "location", 1, c0 + Vector((-0.80, -0.34, 0.27)))
+    U.key(cam, "location", 34, c0 + Vector((-0.72, -0.31, 0.24)), "CONSTANT")
+    for f in range(35, WIPE1 + 1, 7):
+        x = cloth_x(f)
+        U.key(cam, "location", f, (x * 0.8 + X1 * 0.2 + 1.12, 0.62, 1.42), "LINEAR")
+        U.key(aim, "location", f, (x - 0.10, 1.14, 1.17), "LINEAR")
+    U.key(cam, "location", 90, (X1 + 1.05, 0.52, 1.40), "SINE", "EASE_IN_OUT")
+    U.key(aim, "location", 90, (X1 - 0.2, 1.18, 1.12), "SINE", "EASE_IN_OUT")
+    U.key(cam, "location", 106, (X1 - 0.18, 0.40, 1.24), "SINE", "EASE_OUT")
+    U.key(aim, "location", 106, (X1 - 0.98, sets.RAIL_Y, 1.0), "SINE", "EASE_OUT")
+    U.key(cam, "location", LENGTH, (X1 - 0.30, 0.46, 1.20))
+    U.key(aim, "location", LENGTH, (X1 - 1.02, sets.RAIL_Y, 0.99))
+    U.key(cam.data, "lens", 1, 42, "CONSTANT")
+    U.key(cam.data, "lens", 35, 34, "CONSTANT")
+    U.key(cam.data, "lens", LENGTH, 34)
+    U.handheld(cam, 36, 86, amp=0.004, freq=0.4, seed=5)
+
+    U.key(cam.data.dof, "aperture_fstop", 88, 3.2)
+    U.key(cam.data.dof, "aperture_fstop", 100, 22.0)         # timer and rail both sharp
+    props.countdown_hud(sc, cam, f_in=96, f_start=101, f_end=122, f_out=LENGTH + 8, dist=0.55, pos=(0.255, 0.115))
+    sc.frame_set(1)
     return sc

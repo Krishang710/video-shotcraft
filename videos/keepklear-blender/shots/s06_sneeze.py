@@ -14,7 +14,8 @@ import random
 
 from mathutils import Vector
 
-from kk import style, config as C, util as U, sets, jake, toon, props
+from kk import style, config as C, util as U, sets, props, anime
+from shots.s01_hospital import lights
 
 NAME, LENGTH = "S06_Sneeze", 90
 STILLS = [16, 34, 44, 62, 88]
@@ -28,16 +29,15 @@ def build():
     H = sets.hospital(sc, coated=True)
     rnd = random.Random(6)
     P = C.PALETTE
-    U.sun(sc, "key_sun", (55, 0, 120), strength=2.2, color="#FFF8EE")
-    U.area_light(sc, "char_key", (8.5, -0.6, 2.3), (6.0, 0.8, 1.3), power=500, size=1.5)
-    U.area_light(sc, "rim", (4.5, 1.2, 2.2), (6.0, 0.6, 1.5), power=300, size=0.8, color="#CFEFFF")
+    lights(sc, VX)
     coat = H["coating"]
     glow = coat.active_material.node_tree.nodes["GLOW"].outputs[0]
     U.key(glow, "default_value", 1, 0.06)
 
     # ---- the visitor (same character system, different look) faces the rail
-    V = jake.build(sc, "Visitor", look=C.VISITOR, loc=(VX, VY, 0), rot_z_deg=110)   # 3/4 to camera, sneezing toward the rail
-    jake.stand(V, 1)
+    V = anime.build(sc, "visitor", "Visitor", loc=(VX, VY, 0), rot_z_deg=110)   # 3/4 to camera, sneezing toward the rail
+    V.root.scale = (0.93,) * 3
+    anime.stand(V, 1)
     V.expression(1, "neutral")
     V.expression(16, "neutral")
     V.expression(22, "inhale")
@@ -46,24 +46,28 @@ def build():
     V.expression(56, "sneeze")
     V.expression(70, "surprise")
     for b, frames in {
-        "head":  ((1, (0, 0, 0)), (20, (0, 0, 0)), (36, (-14, 0, 0)), (40, (30, 0, 0)), (52, (24, 0, 0)), (75, (5, 0, 0))),
-        "chest": ((1, (0, 0, 0)), (20, (0, 0, 0)), (36, (-6, 0, 0)), (40, (16, 0, 0)), (52, (12, 0, 0)), (75, (2, 0, 0))),
-        "neck":  ((20, (0, 0, 0)), (36, (-4, 0, 0)), (40, (10, 0, 0)), (75, (0, 0, 0))),
+        "head":  ((1, (0, 0, 0)), (20, (0, 0, 0)), (36, (-14, 0, 0)), (40, (12, 0, 0)), (52, (8, 0, 0)), (75, (5, 0, 0))),
+        "chest": ((1, (0, 0, 0)), (20, (0, 0, 0)), (36, (-6, 0, 0)), (40, (15, 0, 0)), (52, (11, 0, 0)), (75, (2, 0, 0))),
+        "neck":  ((20, (0, 0, 0)), (36, (-4, 0, 0)), (40, (4, 0, 0)), (75, (0, 0, 0))),
     }.items():
         for f, r in frames:
             V.rot(b, f, r, "EXPO" if f == 40 else "BEZIER", "EASE_OUT")
-    for s, sx in (("L", 1), ("R", -1)):
-        V.rot(f"upper_arm.{s}", 20, (0, 0, -5 * sx))
-        V.rot(f"upper_arm.{s}", 36, (-10, 0, -14 * sx))
-        V.rot(f"upper_arm.{s}", 42, (8, 0, -3 * sx))
+    for s, sx in (("L", 1), ("R", -1)):      # hands come up as the sneeze builds, then clench
+        for f, ua, fa, curl in ((14, (2, 0, 0), (-12, 0, 0), 0.12), (36, (-26, 0, 10 * sx), (-72, 0, 0), -0.05),
+                                (41, (-14, 0, 14 * sx), (-96, 0, 0), 0.75), (56, (-10, 0, 10 * sx), (-80, 0, 0), 0.7),
+                                (78, (0, 0, 2 * sx), (-24, 0, 0), 0.2)):
+            V.rot(f"upper_arm.{s}", f, ua, "EXPO" if f == 41 else "BEZIER", "EASE_OUT" if f == 41 else "AUTO")
+            V.rot(f"forearm.{s}", f, fa)
+            V.fingers(s, f, curl)
+    V.blink(8, 0.0)
+    pitch = lambda f: -14 * U.smoothstep((f - 20) / 16) + 44 * U.smoothstep((f - 37) / 4) - 25 * U.smoothstep((f - 52) / 22)
+    V.follow_through(1, LENGTH, pitch, 1.3)
     V.hips(20, (0, 0, -0.01), (0, 0, 0))
     V.hips(36, (0, 0.03, 0.0), (0, 0, 0))
     V.hips(41, (0, -0.03, -0.02), (0, 0, 0), "EXPO")
 
     # ---- droplets: burst from the mouth at f40, ballistic, slow-motion
-    mo = V.parts["mouth"]   # part origins sit at the character root, so use the mesh centre
-    centre = sum((v.co for v in mo.data.vertices), Vector()) / len(mo.data.vertices)
-    mouth = U.world_matrix(sc, mo, 40) @ centre + Vector((0.02, 0.02, -0.01))
+    mouth = V.mouth_point(sc, 41)
     top = sets.RAIL_Z + sets.RAIL_R
     for i in range(46):
         r = rnd.uniform(0.006, 0.016)
@@ -99,21 +103,25 @@ def build():
     U.key(glow, "default_value", 80, 0.22)
 
     # ---- camera: 3/4 from down the corridor, kick on the sneeze, dolly to the rail
-    cam, aim = U.camera(sc, "CAM_S06", lens=35, loc=(8.0, -0.25, 1.35), target=(VX - 0.1, 0.9, 1.25), dof_fstop=4.0)
-    U.key(cam, "location", 1, (8.0, -0.25, 1.35), "LINEAR")
-    U.key(cam, "location", 38, (7.8, -0.15, 1.33))
-    U.key(cam, "location", 41, (7.86, -0.18, 1.36), "EXPO", "EASE_OUT")   # kick
-    U.key(cam, "location", 50, (7.75, -0.1, 1.32))
-    U.key(aim, "location", 1, (VX - 0.1, 0.9, 1.25))
-    U.key(aim, "location", 48, (VX - 0.1, 0.9, 1.2))
+    cam, aim = U.camera(sc, "CAM_S06", lens=35, loc=(7.7, -0.05, 1.45), target=(VX, 0.75, 1.42), dof_fstop=2.8)
+    U.key(cam, "location", 1, (7.65, 0.02, 1.46), "LINEAR")
+    U.key(cam, "location", 38, (7.45, 0.08, 1.45))
+    U.key(cam, "location", 41, (7.54, 0.04, 1.49), "EXPO", "EASE_OUT")   # kick
+    U.key(cam, "location", 50, (7.42, 0.08, 1.43))
+    U.key(aim, "location", 1, (VX + 0.05, 0.75, 1.45))
+    U.key(aim, "location", 48, (VX + 0.12, 0.80, 1.40))
     U.key(aim, "location", 70, (VX + 0.45, sets.RAIL_Y, top), "SINE", "EASE_IN_OUT")
     U.key(cam, "location", LENGTH, (VX + 0.95, sets.RAIL_Y - 0.4, top + 0.18), "EXPO", "EASE_IN")
     U.key(aim, "location", LENGTH, (VX + 0.5, sets.RAIL_Y, top))
     U.key(cam.data, "lens", 60, 35)
     U.key(cam.data, "lens", LENGTH, 50, "EXPO", "EASE_IN")
     U.handheld(cam, 1, 40, amp=0.004, freq=0.4, seed=6)
-    if style.MOB:   # the sneeze gets an anime speed-line freeze
-        style.psy_background(sc, cam, "PSY_sneeze", ["#FFF3C4", "#FFFFFF", "#FFD6E0", "#FFFFFF"], 38, 56, "speed",
-                             spin=0.3, bands=6, dist=2.8)
+    # classic impact frame: speed lines replace the corridor for a third of a second
+    for ob in H["collection"].objects:
+        for attr in ("hide_render", "hide_viewport"):
+            for f, v in ((1, False), (39, True), (50, False)):
+                U.key(ob, attr, f, v, "CONSTANT")
+    style.psy_background(sc, cam, "SPEED_sneeze", ["#FFFFFF", "#FFE9B8", "#FFB48A"], 39, 50, "speed", spin=0.3, bands=5,
+                         dist=3.4)
     sc.frame_set(1)
     return sc

@@ -19,7 +19,7 @@ STILLS = [1, 30, 56, 75, 110, 132]
 
 LINE1 = ["What", "if", "we", "could"]
 LINE2 = ["prevent", "this?"]
-BOTTLE_SCALE = 3.0
+BOTTLE_SCALE = 3.9
 
 
 def _words(sc, words, z, size, start, accent=(), y=-1.2):
@@ -46,12 +46,12 @@ def _words(sc, words, z, size, start, accent=(), y=-1.2):
 
 def build():
     sc = U.new_scene(NAME, LENGTH, "#FFFFFF")
-    S = sets.studio(sc, top="#FFFFFF", bottom="#D6EEF9")
+    S = sets.studio(sc)
     rnd = random.Random(4)
     P = C.PALETTE
 
     # ---- kinetic type (sits in front of the pedestal, at y=-1.2)
-    words = _words(sc, LINE1, 1.18, 0.2, 4) + _words(sc, LINE2, 0.86, 0.26, 26, accent=("prevent",))
+    words = _words(sc, LINE1, 1.22, 0.27, 4) + _words(sc, LINE2, 0.80, 0.36, 26, accent=("prevent",))
     for i, o in enumerate(words):
         p = Vector(o.location)
         out = Vector((p.x * 3.5 + rnd.uniform(-0.3, 0.3), -4.5, p.z + (p.z - 1.0) * 3))
@@ -82,6 +82,15 @@ def build():
     U.key(btl, "rotation_euler", LENGTH, (0, 0, math.radians(8)))
     U.key(btl, "location", 58, (0, 0, 0.3), "BACK", "EASE_OUT")
     U.key(btl, "location", 76, (0, 0, 0.3))
+    props.key_sweep(sc, 84, 108)
+    # the poster's ribbons sweep in behind it
+    props.ribbon(sc, "ribbon_back", lambda u: (-4.2 + 8.4 * u, 1.9, 0.72 + 0.42 * math.sin(u * 6.0 + 0.4)), 0.50, 56, 84)
+    props.ribbon(sc, "ribbon_front", lambda u: (4.4 - 8.8 * u, 1.3, 0.62 + 0.34 * math.sin(u * 5.4 + 2.6)), 0.32, 60, 90)
+    h = props.halo(sc, "reveal_halo", (0, 0.7, 0.85), 1.5, "#FFFFFF", 0.0)
+    h.rotation_euler = (math.radians(90), 0, 0)
+    lv = h.active_material.node_tree.nodes["LEVEL"].outputs[0]
+    for f, v in ((55, 0.0), (62, 1.3), (88, 0.10), (LENGTH, 0.06)):
+        U.key(lv, "default_value", f, v)
     # glints around it
     for i in range(14):
         a = rnd.uniform(0, 2 * math.pi)
@@ -91,12 +100,12 @@ def build():
                       life=12)
 
     # ---- "Introducing" + Keep Klear lock-up above the bottle
-    intro = U.text(sc, "T_intro", "INTRODUCING", 0.075, (0, -0.6, 1.62), material=toon.flat("T_grey", P["poly_grey"]),
+    intro = U.text(sc, "T_intro", "INTRODUCING", 0.066, (0, -0.35, 1.655), material=toon.flat("T_grey", P["poly_grey"]),
                    bold=False, spacing=1.6)
     U.show(intro, 92)
     U.key(intro, "scale", 92, (0, 1, 1), "EXPO", "EASE_OUT")
     U.key(intro, "scale", 104, (1, 1, 1))
-    logo = props.logo_lockup(sc, "LOGO_S04", (0, -0.6, 1.42), height=0.13, with_poly=False)
+    logo = props.logo_lockup(sc, "LOGO_S04", (0, -0.35, 1.475), height=0.165, with_poly=False)
     for i, k in enumerate(("mark", "keep", "klear")):
         ob = logo[k]
         f = 96 + i * 4
@@ -104,31 +113,23 @@ def build():
         U.key(ob, "scale", f, (0, 0, 0), "BACK", "EASE_OUT")
         U.key(ob, "scale", f + 10, (1, 1, 1))
 
-    # ---- lights: key, two sky-blue rims, and a sweep that slides a highlight across the bottle
+    # ---- light (the bottle's glint is keyed above with key_sweep)
     U.area_light(sc, "key", (-1.8, -2.4, 2.6), (0, 0, 0.8), power=900, size=1.5)
-    U.area_light(sc, "rim_L", (-1.6, 1.4, 1.4), (0, 0, 0.8), power=700, size=0.8, color="#9EDCF5")
-    U.area_light(sc, "rim_R", (1.6, 1.4, 1.4), (0, 0, 0.8), power=700, size=0.8, color="#9EDCF5")
-    sweep = U.area_light(sc, "sweep", (-2.5, -1.6, 1.0), (0, 0, 0.8), power=1200, size=0.3, size_y=2.0)
-    U.key(sweep, "location", 84, (-2.5, -1.6, 1.0))
-    U.key(sweep, "location", 112, (2.5, -1.6, 1.0))
 
     # ---- camera
-    cam, aim = U.camera(sc, "CAM_S04", lens=40, loc=(0, -4.6, 1.05), target=(0, -1.2, 1.0), dof_fstop=5.6)
+    cam, aim = U.camera(sc, "CAM_S04", lens=40, loc=(0, -4.6, 1.05), target=(0, -1.2, 1.0), dof_fstop=16)
     U.key(cam, "location", 1, (0, -4.6, 1.05))
     U.key(aim, "location", 1, (0, -1.2, 1.0))
     U.key(cam, "location", 48, (0, -4.3, 1.05), "LINEAR")
     U.key(cam, "location", 60, (0.2, -3.6, 1.0), "EXPO", "EASE_OUT")
     U.key(aim, "location", 50, (0, -1.2, 1.0), "EXPO", "EASE_IN_OUT")
     U.key(aim, "location", 64, (0, 0, 0.95))
-    U.key(cam, "location", 88, (0.1, -3.4, 1.05))
+    U.key(cam, "location", 88, (0.1, -3.15, 1.02))
     # slow orbit
-    U.key(cam, "location", 124, (1.1, -3.2, 1.15))
-    U.key(aim, "location", 124, (0, 0, 1.0))
+    U.key(cam, "location", 124, (0.88, -3.08, 1.10))
+    U.key(aim, "location", 124, (0, 0, 1.03))
     # whip pan out to the right
-    U.key(aim, "location", 126, (0.05, 0, 1.0), "EXPO", "EASE_IN")
+    U.key(aim, "location", 126, (0.05, 0, 1.03), "EXPO", "EASE_IN")
     U.key(aim, "location", LENGTH, (6.0, -1.5, 1.0))
-    if style.MOB:   # speed lines behind the question, a brand-coloured burst on the reveal
-        style.psy_background(sc, cam, "PSY_question", ["#FFFFFF", "#E3F4FC"], 1, 50, "speed", spin=0.15, bands=5)
-        style.psy_background(sc, cam, "PSY_reveal", ["#72C6EB", "#FFFFFF", "#323C95", "#FFFFFF"], 56, 80, "swirl",
-                             spin=2.0, bands=2.5)
+    style.psy_background(sc, cam, "SPEED_question", ["#FFFFFF", "#D5E9FF", "#A9D2FF"], 1, 56, "speed", spin=0.12, bands=4)
     return sc

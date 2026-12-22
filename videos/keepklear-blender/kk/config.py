@@ -74,15 +74,19 @@ PALETTE = {
 CLOTH = "#FFD84D"   # sunny microfibre cloth: contrasts with the blue glove and coat
 # The cast's wardrobe and hair colours live in tools/make_characters.py.
 
+# ---------------------------------------------------------------- delivery
+VIDEO_KBPS = 50_000          # H.264 bitrate of the final MP4
+
 # ---------------------------------------------------------------- fonts
 FONT_BOLD = os.path.join(ASSETS, "fonts", "Raleway-Bold.ttf")
 FONT_LIGHT = os.path.join(ASSETS, "fonts", "Raleway-Light.ttf")
 
 # ---------------------------------------------------------------- audio
 SFX_DIR = os.path.join(ASSETS, "audio", "sfx")
+MIX = os.path.join(ASSETS, "audio", "mix.wav")      # written by tools/mix_sfx.py
 
 # ---------------------------------------------------------------- copy
 DRY_MINUTES = 5                                   # countdown length, confirmed by the client
 TAGLINE = "Clean that keeps working."             # headline of the client's poster
-FINE_PRINT = ("On hard, non-porous surfaces. Supplements, does not replace, cleaning, "
-              "disinfection or hand hygiene.")    # condensed from the poster's small print
+FINE_PRINT = ("On hard, non-porous surfaces. Supplements, does not replace,\n"
+              "cleaning, disinfection or hand hygiene.")    # condensed from the poster's small print

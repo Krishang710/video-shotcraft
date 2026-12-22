@@ -30,6 +30,8 @@ for mod_name in mods:
     mod = importlib.import_module("shots." + mod_name)
     sc = style.finish(mod.build())
     sc.eevee.taa_render_samples = int(os.environ.get("KK_STILL_SAMPLES", "8"))
+    if os.environ.get("KK_DRAFT"):          # quick pose check: no cast shadows or reflections
+        sc.eevee.use_shadows = sc.eevee.use_raytracing = False
     for f in frames or mod.STILLS:
         sc.frame_set(f)
         sc.render.filepath = os.path.join(out_dir, f"{sc.name}_f{f:03d}.png")

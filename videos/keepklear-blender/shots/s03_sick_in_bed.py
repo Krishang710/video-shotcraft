@@ -90,7 +90,7 @@ def build():
     tw.location = (0, 0.006, hz + 0.118)
     J.attach(tw, "head")
     lip = J.mouth_rest + Vector((0.012, 0.004, 0.0))
-    tip = lip + Vector((0.052, -0.085, 0.022))
+    tip = lip + Vector((0.062, -0.075, -0.016))
     th = U.mesh_object(sc, "thermometer", U.bm_limb(lip, tip, 0.0046, 0.0052), toon.toon("TH_body", "#FFFFFF", "#AEBBE0", rim=0.0,
                                                                                        threshold=0.2))
     toon.outline(th, 0.0012, "#3C4D7A")

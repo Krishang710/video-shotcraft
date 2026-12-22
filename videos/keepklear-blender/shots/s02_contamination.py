@@ -9,6 +9,7 @@ body fills the frame -> hard cut to the dark bedroom (shot 3).
 import math
 import random
 
+import bmesh
 from mathutils import Euler, Vector
 
 from kk import config as C, util as U, sets, anime, props, toon
@@ -39,7 +40,7 @@ def build():
     fill = U.sun(sc, "palm_fill", (75, 0, 55), strength=0.0, color="#FFFFFF")     # opens up the palm once it turns
     fill.data.use_shadow = False
     U.key(fill.data, "energy", 56, 0.0)
-    U.key(fill.data, "energy", 74, 1.5)
+    U.key(fill.data, "energy", 74, 2.6)
     U.set_mood(sc, lit="#FFFAF0", shade="#EDF0FF", frame=1)
     U.set_mood(sc, lit="#FFFAF0", shade="#EDF0FF", frame=34)
     U.set_mood(sc, lit="#EAF2E2", shade="#B9A6E0", frame=70)      # the light turns sickly
@@ -63,6 +64,13 @@ def build():
     J.root.scale = (K, K, K)
     J.root.rotation_euler = (0, 0, math.radians(90))
     J.root.location = macro((0, s01.PATH_Y, 0))
+    me = J.parts["Body"].data                     # close the UV seams, or smoothing opens cracks in the skin
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    skin = me.materials.find(J.mats["body"].name)
+    bmesh.ops.remove_doubles(bm, verts=list({v for f in bm.faces if f.material_index == skin for v in f.verts}), dist=1e-5)
+    bm.to_mesh(me)
+    bm.free()
     for ob in J.parts.values():
         U.subsurf(ob, 1, 1)
         ob.modifiers.move(len(ob.modifiers) - 1, 1)        # smooth after posing, before the ink line

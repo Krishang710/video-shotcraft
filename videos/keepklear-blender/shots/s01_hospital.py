@@ -20,10 +20,11 @@ DIST = 1.2 * 2.2             # whole strides -> both feet planted when he stops
 PATH_Y = 0.98                # walking line (rail at y=1.32)
 
 # how the hand lies on the rail (character space: x = left, -y = forward)
-FINGERS = Vector((0.84, -0.52, -0.10)).normalized()
+FINGERS = Vector((0.84, -0.52, 0.05)).normalized()
 PALM = Vector((0.10, 0.0, -1.0))
 CLOSE = Vector((0.47, -0.30, 0.36))     # last camera offset from the hand; shot 2 starts here
-CURL = (0.42, 0.44, 0.47, 0.52)
+# solved per joint so every finger wraps over the rail and touches it without sinking in
+CURL = ((0.0, 0.10, 0.70), (0.15, 0.25, 0.60), (0.35, 0.15, 0.50), (0.35, 0.15, 0.40))
 
 
 def touch_point():
@@ -33,7 +34,7 @@ def touch_point():
 
 def wrist_local():
     t = touch_point()
-    return Vector((t.y - PATH_Y, -t.x, t.z)) - FINGERS * 0.078 + Vector((-0.004, 0, 0.018))
+    return Vector((t.y - PATH_Y, -t.x, t.z)) + Vector((-0.070, 0.0408, 0.0229))
 
 
 def rest_hand(J, frame, w):
@@ -72,7 +73,8 @@ def build():
     J.hand_aim("L", 84, w + Vector((-0.05, 0.14, 0.13)), (0.35, -0.9, 0.15), (-0.2, 0, -1))
     J.ik("arm.L", 84, 1.0)
     J.fingers("L", 70, 0.2, 0.1)
-    J.fingers("L", 88, 0.02, 0.0, spread=5)          # opens just before contact
+    for f in (88, 94):                                # open hand until the palm is down, then the fingers close
+        J.fingers("L", f, 0.0, 0.0, spread=5)
     rest_hand(J, 98, w)
     J.ink(84, 1.0)
     J.ink(112, 0.55)

@@ -263,13 +263,16 @@ class Character:
                 key(m, "thickness", frame, base * scale, interp)
 
     def fingers(self, side, frame, curl=0.0, thumb=None, spread=0.0, interp="BEZIER"):
-        """curl 0 = relaxed, 1 = fist, negative = stretched flat (degrees scale built in)."""
+        """curl 0 = relaxed, 1 = fist, negative = stretched flat (degrees scale built in).
+        Give four values for index..little, each a number or one number per joint."""
         thumb = curl if thumb is None else thumb
         for i, f in enumerate(FINGERS):
             for k, amt in ((1, 62), (2, 78), (3, 50)):
                 c = curl
                 if isinstance(curl, (tuple, list)):
                     c = curl[i - 1] if f != "thumb" else thumb
+                    if isinstance(c, (tuple, list)):        # one value per joint
+                        c = c[k - 1]
                 if f == "thumb":
                     c, amt = thumb, (22, 34, 46)[k - 1]
                 z = spread * (i - 2.5) if k == 1 and f != "thumb" else 0.0

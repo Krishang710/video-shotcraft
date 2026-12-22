@@ -30,7 +30,7 @@ def _towel(sc):
                 a = math.radians(-46 + 92 * i / cols)
                 v = j / rows
                 edge = min(1.0, 4 * min(i / cols, 1 - i / cols), 4 * min(v, 1 - v)) ** 0.5
-                r = 0.152 + (0.004 + 0.016 * edge if side else -0.004) + 0.0012 * math.sin(i * 1.7 + j)
+                r = 0.152 + (0.021 + 0.007 * edge + 0.009 * (1 - v) ** 2 if side else -0.004) + 0.0012 * math.sin(i * 1.7 + j)
                 row.append(bm.verts.new((r * math.sin(a) * 0.93, 0.006 - r * math.cos(a), 0.056 * (v - 0.5) + 0.02 * v)))
             layer.append(row)
         grid.append(layer)
@@ -38,7 +38,9 @@ def _towel(sc):
         for j in range(rows):
             for i in range(cols):
                 q = (layer[j][i], layer[j][i + 1], layer[j + 1][i + 1], layer[j + 1][i])
-                bm.faces.new(q if side else tuple(reversed(q)))
+                face = bm.faces.new(q if side else tuple(reversed(q)))
+                if side and i in (2, 4, cols - 5, cols - 3):      # woven stripes near both ends
+                    face.material_index = 1
     a, b = grid
     for i in range(cols):
         bm.faces.new((a[0][i], a[0][i + 1], b[0][i + 1], b[0][i]))
@@ -48,6 +50,7 @@ def _towel(sc):
         bm.faces.new((a[j][cols], a[j + 1][cols], b[j + 1][cols], b[j][cols]))
     bm.normal_update()
     ob = U.mesh_object(sc, "cold_towel", bm, toon.toon("TH_towel", "#EAF6FF", "#9DB9E6", rim=0.0, threshold=0.2))
+    ob.data.materials.append(toon.toon("TH_stripe", "#8CC4F2", "#6C93D6", rim=0.0, threshold=0.2))
     U.subsurf(ob, 1, 1)
     toon.outline(ob, 0.0018, "#3C4D7A")
     return ob

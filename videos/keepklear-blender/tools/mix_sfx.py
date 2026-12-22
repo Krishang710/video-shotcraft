@@ -52,8 +52,8 @@ CUES = [
     (501, "airy woosh", -16, {}),
     *[(f, "kk:wipe", -14, dict(at="start", rate=r)) for f, r in ((500, 1.0), (513, 1.1), (526, 0.95), (538, 1.05))],
     (556, "soft sci-fi woosh", -14, {}),
-    (563, "pop up", -9, {}),
-    (565, "clock ticking", -9, dict(at="start", length=0.75, rate=1.9, fade=0.05)),
+    (565, "pop up", -9, {}),
+    (568, "clock ticking", -9, dict(at="start", length=0.75, rate=1.9, fade=0.05)),
     (589, "high digital click", -8, {}),
     (591, "kk:ready", -9, dict(at="start")),
     # S06 sneeze (client's own sneeze recording: the 'choo' lands on frame 640)

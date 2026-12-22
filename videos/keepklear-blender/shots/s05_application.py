@@ -92,7 +92,7 @@ def build():
     axis = lambda deg: Vector((0, 0, 1)) * math.cos(math.radians(deg)) + lean * math.sin(math.radians(deg))
     held0 = mouth_at - axis(118) * (0.2065 - grip)
     for f in range(1, LENGTH + 1):
-        x = cloth_x(f)
+        x = cloth_x(f) + 1.3 * ease(f, WIPE1 + 2, WIPE1 + 18)      # done: steps out of the timer's way
         after = ease(f, WIPE1 + 2, WIPE1 + 16)
         rub = 0.010 * math.sin(f * 0.8) if WIPE0 < f < WIPE1 else 0.0
         body_x = x - 0.10
@@ -190,6 +190,6 @@ def build():
 
     U.key(cam.data.dof, "aperture_fstop", 88, 3.2)
     U.key(cam.data.dof, "aperture_fstop", 100, 22.0)         # timer and rail both sharp
-    props.countdown_hud(sc, cam, f_in=96, f_start=101, f_end=122, f_out=LENGTH + 8, dist=0.55, pos=(0.255, 0.115))
+    props.countdown_hud(sc, cam, f_in=98, f_start=103, f_end=122, f_out=LENGTH + 8, dist=0.55, pos=(0.255, 0.115))
     sc.frame_set(1)
     return sc

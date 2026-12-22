@@ -114,7 +114,7 @@ def build():
     for i, (bone, at) in enumerate(spots):
         size = rnd.uniform(0.30, 0.42)
         if bone == "PALM":
-            bone, local = "hand.L", fdir * at[1] + across * at[0] + pdir * 0.020
+            bone, local = "hand.L", fdir * at[1] + across * at[0] + pdir * 0.0235
             normal = pdir
         else:
             local = Vector((0, B[bone].length * at, 0.0095))

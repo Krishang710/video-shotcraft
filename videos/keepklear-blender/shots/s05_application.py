@@ -70,7 +70,7 @@ def build():
     S.ctrl["elbow_pole.R"].location = (-0.75, 0.5, 1.2)
     S.ctrl["elbow_pole.L"].location = (0.8, 0.5, 1.1)
     S.fingers("R", 1, (0.20, 0.18, 0.20, 0.26), 0.1, spread=5)
-    S.fingers("L", 1, (0.52, 0.54, 0.56, 0.58), 0.55, spread=2)
+    S.fingers("L", 1, (0.12, 0.05, 0.10, 0.20), 0.30, spread=9)
     cl = props.cloth(sc)
     btl = props.bottle(sc, "KK_Bottle_S05", (0, 0, 0), 1.0)
     btl.rotation_mode = "QUATERNION"
@@ -115,9 +115,10 @@ def build():
             rot = Matrix((label.cross(a), label * -1, a)).transposed()
         U.key(btl, "location", f, held - a * grip, "LINEAR")
         U.key(btl, "rotation_quaternion", f, rot.to_quaternion(), "LINEAR")
-        fd = (a.cross(label) * -1 - label * -0.15).normalized()               # fingers wrap over the top of the body
-        wrist = held - label * 0.060 - fd * 0.022
-        S.hand_aim("L", f, to_char(wrist, body_x), dir_char(fd), dir_char(label), "LINEAR")
+        over = a.cross(label).normalized()            # the side of the bottle that is up while it pours
+        fd = (a - over * 0.06).normalized()           # hand lies along the bottle, fingers towards the neck
+        wrist = held + over * 0.076 - a * 0.085
+        S.hand_aim("L", f, to_char(wrist, body_x), dir_char(fd), dir_char(over * -1), "LINEAR")
         if f > WIPE0:
             U.key(coat, "scale", f, (max(0.001, min(1.0, (x - 0.05 - (X0 - 0.10)) / span)) if f < WIPE1 else 1.0, 1, 1),
                   "LINEAR")

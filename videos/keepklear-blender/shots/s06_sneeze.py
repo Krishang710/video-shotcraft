@@ -14,10 +14,10 @@ import random
 
 from mathutils import Vector
 
-from kk import config as C, util as U, sets, jake, toon, props
+from kk import style, config as C, util as U, sets, jake, toon, props
 
 NAME, LENGTH = "S06_Sneeze", 90
-STILLS = [16, 34, 41, 62, 88]
+STILLS = [16, 34, 44, 62, 88]
 
 VX = 6.0          # visitor x
 VY = 0.62         # visitor y (faces the rail, +Y)
@@ -112,5 +112,8 @@ def build():
     U.key(cam.data, "lens", 60, 35)
     U.key(cam.data, "lens", LENGTH, 50, "EXPO", "EASE_IN")
     U.handheld(cam, 1, 40, amp=0.004, freq=0.4, seed=6)
+    if style.MOB:   # the sneeze gets an anime speed-line freeze
+        style.psy_background(sc, cam, "PSY_sneeze", ["#FFF3C4", "#FFFFFF", "#FFD6E0", "#FFFFFF"], 38, 56, "speed",
+                             spin=0.3, bands=6, dist=2.8)
     sc.frame_set(1)
     return sc

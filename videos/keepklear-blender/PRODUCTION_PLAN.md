@@ -329,3 +329,23 @@ likeness. It is a watermarked stock preview, which is fine as mood reference onl
   wording and any required disclaimer (an on-screen footnote can be added to shot 7 or 8).
 * **Packaging:** replace the generated label with the real product artwork and bottle shape.
 * **Music licence:** confirm the chosen track's licence covers paid advertising in your markets.
+
+---
+
+## 10. Look v2: hand-drawn TV-anime style (`KK_STYLE=mob`)
+
+Storyboard v2 (`renders/storyboard_mob.png`) uses a second look, inspired by the energy of
+*Mob Psycho 100*. It uses only original designs: no characters or artwork from the show.
+Switch it on with `KK_STYLE=mob` for any command (build, stills, render). `kk/style.py` holds it:
+
+* **Ink lines:** about twice as thick, and they "boil": line weight jitters on every second frame.
+* **On twos:** every animation curve gets a Stepped modifier, so each pose holds for 2 frames,
+  like TV anime. Motion blur is off and depth of field is shallower.
+* **Painted texture:** a soft brush-noise over every flat colour.
+* **Psychedelic backgrounds on emotional beats:** a sickly swirl behind the germ reveal (shot 2),
+  speed lines behind the question and a brand-blue swirl burst on the bottle reveal (shot 4),
+  and a speed-line freeze on the sneeze (shot 6).
+* **Jake detail pass** (both looks): iris and pupil with two highlights, lower lashes, nose line,
+  inner ears, a hair curl on the crown, anime gloom lines when sick, kangaroo pocket, ribbed
+  cuffs, drawstring tips, a tee hem, jean side seams and rolled hems, sneaker stripes, laces and
+  heel tabs, and a wristwatch.

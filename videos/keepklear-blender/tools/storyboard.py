@@ -13,7 +13,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 from kk import config as C  # noqa: E402
 
-STILLS = os.path.join(C.RENDERS, "stills")
+STYLE = os.environ.get("KK_STYLE", "clean")
+STILLS = os.path.join(C.RENDERS, "stills" if STYLE == "clean" else f"stills_{STYLE}")
 font = ImageFont.truetype(C.FONT_BOLD, 22)
 small = ImageFont.truetype(C.FONT_LIGHT, 18)
 offsets = C.shot_offsets()
@@ -58,6 +59,6 @@ for r, (name, length, files) in enumerate(rows):
         fr = int(re.search(r"_f(\d+)", f).group(1))
         d.rectangle([x, y + head + th - 26, x + 150, y + head + th], fill=(29, 35, 87))
         d.text((x + 6, y + head + th - 24), f"f{fr}  ({(g0 + fr - 2) / C.FPS:.2f}s)", font=small, fill=(255, 255, 255))
-out = os.path.join(C.RENDERS, "storyboard.png")
+out = os.path.join(C.RENDERS, "storyboard.png" if STYLE == "clean" else f"storyboard_{STYLE}.png")
 sheet.save(out)
 print("wrote", out)

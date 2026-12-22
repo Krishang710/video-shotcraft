@@ -8,6 +8,8 @@ Look recipe, used for every character, prop and set:
 Materials are cached by name, so a colour defined once in config is the
 exact same datablock in every shot.
 """
+import os
+
 import bpy
 
 from . import config as C
@@ -146,6 +148,15 @@ def toon(name, base, shade=None, rim=0.25, rim_color="#FFFFFF", spec=0.0, spec_s
         mm.inputs[1].default_value = pattern_strength
         L.new(bwm.outputs["Val"], mm.inputs[0])
         col = _mix_rgb(N, L, mm.outputs["Value"], col, shade_c, "MIX")
+
+    if os.environ.get("KK_STYLE") == "mob":
+        # painted look: soft brush-noise over the flat colour
+        pn = N.new("ShaderNodeTexNoise")
+        pn.inputs["Scale"].default_value = 9.0
+        pn.inputs["Detail"].default_value = 8.0
+        pn.inputs["Roughness"].default_value = 0.65
+        pr = _ramp(N, L, pn.outputs["Fac"], [(0.0, (0.88, 0.88, 0.9, 1)), (1.0, (1.04, 1.04, 1.04, 1))], interp="LINEAR")
+        col = _mix_rgb(N, L, 1.0, col, pr, "MULTIPLY")
 
     em = N.new("ShaderNodeEmission")
     em.inputs["Strength"].default_value = 1.0 + emission

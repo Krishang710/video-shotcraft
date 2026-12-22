@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, ROOT)
 
 import bpy  # noqa: E402
-from kk import config as C, audio, util as U  # noqa: E402
+from kk import config as C, audio, style, util as U  # noqa: E402
 
 BLEND = os.path.join(ROOT, "keepklear_ad.blend")
 
@@ -70,7 +70,7 @@ def main(only=None):
             continue
         print(f"[kk] building {name}")
         mod = importlib.import_module("shots." + mod_name)
-        scenes[name] = mod.build()
+        scenes[name] = style.finish(mod.build())
     build_edit(scenes)
     # drop Blender's default startup scene if present
     for sc in list(bpy.data.scenes):

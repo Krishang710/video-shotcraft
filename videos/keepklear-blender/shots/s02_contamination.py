@@ -12,7 +12,7 @@ import random
 import bpy
 from mathutils import Vector, Matrix, Euler
 
-from kk import config as C, util as U, toon, props
+from kk import style, config as C, util as U, toon, props
 
 NAME, LENGTH = "S02_Contamination", 105
 STILLS = [1, 30, 66, 100]
@@ -171,5 +171,8 @@ def build():
     U.key(cam.data, "lens", 76, 32, "EXPO", "EASE_IN")
     U.key(cam.data, "lens", LENGTH, 60)
     U.handheld(cam, 1, 70, amp=0.03, freq=0.5, seed=2)
+    if style.MOB:   # sickly psychedelic swirl behind the germ reveal
+        style.psy_background(sc, cam, "PSY_germs", ["#B5E48C", "#9B5DE5", "#76C893", "#F15BB5", "#CDB4DB"], 8, LENGTH + 1,
+                             "swirl", spin=0.6, bands=1.5)
     sc.frame_set(1)
     return sc

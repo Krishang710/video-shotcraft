@@ -12,7 +12,7 @@ import random
 
 from mathutils import Vector
 
-from kk import config as C, util as U, sets, toon, props
+from kk import style, config as C, util as U, sets, toon, props
 
 NAME, LENGTH = "S04_Reveal", 135
 STILLS = [1, 30, 56, 75, 110, 132]
@@ -127,4 +127,8 @@ def build():
     # whip pan out to the right
     U.key(aim, "location", 126, (0.05, 0, 1.0), "EXPO", "EASE_IN")
     U.key(aim, "location", LENGTH, (6.0, -1.5, 1.0))
+    if style.MOB:   # speed lines behind the question, a brand-coloured burst on the reveal
+        style.psy_background(sc, cam, "PSY_question", ["#FFFFFF", "#E3F4FC"], 1, 50, "speed", spin=0.15, bands=5)
+        style.psy_background(sc, cam, "PSY_reveal", ["#72C6EB", "#FFFFFF", "#323C95", "#FFFFFF"], 56, 80, "swirl",
+                             spin=2.0, bands=2.5)
     return sc
